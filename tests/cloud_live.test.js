@@ -6,7 +6,7 @@ const url=process.env.TB_URL?.replace(/\/$/,'')||'',key=process.env.TB_KEY||'';
 if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!key.startsWith('sb_publishable_'))throw Error('Set TB_URL and TB_KEY (publishable key only).');
 async function post(path,body,token){const r=await fetch(url+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});const x=await r.json();if(!r.ok)throw Error(x.message||x.msg||JSON.stringify(x));return x}
 async function login(role){return post('/auth/v1/token?grant_type=password',{email:process.env['TB_'+role+'_EMAIL'],password:process.env['TB_'+role+'_PASSWORD']})}
-const rpc=(u,op,args={})=>post('/rest/v1/rpc/tb_action',{op,args},u?.access_token);
+const rpc=(u,op,args={})=>post('/rest/v1/rpc/tb_action',{op,args:{...args,client:C.VERSION}},u?.access_token);
 (async()=>{const [a,b,c]=await Promise.all(['ADMIN','EDITOR','VIEWER'].map(login));const data=C.seed();data.trip.title='TravelBook TEST '+new Date().toISOString();const {id}=await rpc(a,'create',{data});console.log('Disposable test trip:',id);
  await assert.rejects(rpc(null,'list'));await assert.rejects(rpc(b,'get',{id}),/TB_FORBIDDEN/);
  const eb=await rpc(a,'invite',{id,email:b.user.email,role:'editor'});await assert.rejects(rpc(c,'accept',{token:eb.token}),/TB_INVITE_EMAIL/);await rpc(b,'accept',{token:eb.token});await assert.rejects(rpc(b,'accept',{token:eb.token}),/TB_INVITE_INVALID/);

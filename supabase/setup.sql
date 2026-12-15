@@ -1,4 +1,4 @@
--- TravelBook V0.2.0. Run once in a dedicated Supabase project SQL Editor.
+-- TravelBook V0.3.0. Run once in a dedicated Supabase project SQL Editor.
 -- All browser access goes through the single authenticated RPC. No direct table privileges.
 begin;
 create table public.tb_trips (
@@ -24,9 +24,11 @@ create function public.tb_action(op text, args jsonb default '{}'::jsonb) return
 language plpgsql security definer set search_path = '' as $$
 declare
  me uuid := auth.uid(); tid uuid; t public.tb_trips%rowtype; inv public.tb_invites%rowtype;
- r text; target uuid; token text; mail text; payload jsonb; result jsonb; k text;
+ r text; target uuid; token text; mail text; payload jsonb; result jsonb; k text; e jsonb; item jsonb; mid text; mode text; n numeric; sum_n numeric; member_ids text[]; selected_ids text[];
 begin
  if me is null or not exists(select 1 from auth.users where id=me and email_confirmed_at is not null) then raise exception 'TB_AUTH' using errcode='42501'; end if;
+ if op='capabilities' then return jsonb_build_object('finance',3); end if;
+ if args->>'client' is distinct from '0.3.0' then raise exception 'TB_CLIENT_UPDATE'; end if;
  if op='list' then
    select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'title',x.data#>>'{trip,title}', 'role',case when x.owner_id=me then 'admin' else m.role end,'revision',x.revision) order by x.updated_at desc),'[]'::jsonb) into result
    from public.tb_trips x left join public.tb_members m on m.trip_id=x.id and m.user_id=me where x.owner_id=me or m.user_id is not null;
@@ -45,6 +47,38 @@ begin
       if jsonb_array_length(payload->k)>10000 then raise exception 'TB_INVALID_DATA'; end if;
    end loop;
    if jsonb_array_length(payload->'members')<>8 then raise exception 'TB_INVALID_DATA'; end if;
+   select array_agg(x->>'id') into member_ids from jsonb_array_elements(payload->'members') x;
+   if array_position(member_ids,null) is not null or (select count(distinct v) from unnest(member_ids) v)<>8 then raise exception 'TB_INVALID_DATA'; end if;
+   for e in select value from jsonb_array_elements(payload->'expenses') loop
+      mode:=coalesce(e->>'method','equal');
+      if mode not in ('equal','weight','amount') or jsonb_typeof(e->'split') is distinct from 'array' or jsonb_typeof(e->'amount') is distinct from 'number' or jsonb_typeof(e->'rate') is distinct from 'number' then raise exception 'TB_INVALID_DATA'; end if;
+      select array_agg(value) into selected_ids from jsonb_array_elements_text(e->'split');
+      if selected_ids is null or array_position(selected_ids,null) is not null or not(selected_ids <@ member_ids) or (select count(distinct v) from unnest(selected_ids) v)<>cardinality(selected_ids) then raise exception 'TB_INVALID_DATA'; end if;
+      if (e->>'amount')::numeric<=0 or (e->>'rate')::numeric<=0 or (e->>'rate')::numeric>100 or (e->>'amount')::numeric*(e->>'rate')::numeric>1000000000 or coalesce(e->>'currency','') not in ('TWD','KRW') or (e->>'currency'='TWD' and (e->>'rate')::numeric<>1) then raise exception 'TB_INVALID_DATA'; end if;
+      if coalesce(e->>'payer','')<>'' and not((e->>'payer')=any(member_ids)) then raise exception 'TB_INVALID_DATA'; end if;
+      if mode<>'equal' then
+         if jsonb_typeof(e->'allocation') is distinct from 'object' then raise exception 'TB_INVALID_DATA'; end if;
+         if (select count(*) from jsonb_object_keys(e->'allocation'))<>cardinality(selected_ids) then raise exception 'TB_INVALID_DATA'; end if;
+         sum_n:=0;
+         foreach mid in array selected_ids loop
+            if jsonb_typeof(e->'allocation'->mid) is distinct from 'number' then raise exception 'TB_INVALID_DATA'; end if;
+            n:=(e->'allocation'->>mid)::numeric;
+            if n<>trunc(n) or n<(case when mode='weight' then 1 else 0 end) or n>(case when mode='weight' then 1000000 else 1000000000 end) then raise exception 'TB_INVALID_DATA'; end if;
+            sum_n:=sum_n+n;
+         end loop;
+         if mode='amount' and sum_n<>round((e->>'amount')::numeric*(e->>'rate')::numeric) then raise exception 'TB_INVALID_DATA'; end if;
+      end if;
+   end loop;
+   if payload ? 'repayments' then
+      if jsonb_typeof(payload->'repayments') is distinct from 'array' then raise exception 'TB_INVALID_DATA'; end if;
+      if jsonb_array_length(payload->'repayments')>10000 then raise exception 'TB_INVALID_DATA'; end if;
+      for item in select value from jsonb_array_elements(payload->'repayments') loop
+         if jsonb_typeof(item->'amount') is distinct from 'number' or coalesce(item->>'from','')=coalesce(item->>'to','') or not(coalesce(item->>'from','')=any(member_ids)) or not(coalesce(item->>'to','')=any(member_ids)) then raise exception 'TB_INVALID_DATA'; end if;
+         n:=(item->>'amount')::numeric;
+         if n<>trunc(n) or n<1 or n>1000000000 then raise exception 'TB_INVALID_DATA'; end if;
+      end loop;
+   end if;
+
  end if;
  if op='create' then
    insert into public.tb_trips(owner_id,data) values(me,payload) returning id into tid;

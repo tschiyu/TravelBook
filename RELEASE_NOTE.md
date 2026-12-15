@@ -1,15 +1,17 @@
-# TravelBook V0.2.0 — Cloud Collaboration
+# TravelBook V0.3.0 — Advanced Expense & Settlement
 
 ## New Features
-- 新增 Supabase Email 帳號登入／註冊、登入狀態管理。
-- 保留 V0.1 本機資料與 JSON 備份；支援建立私人雲端副本及切換模式。
-- 新增管理者、編輯者、瀏覽者角色與成員權限管理。
-- 支援指定 Email、一次性、7 天有效的邀請連結及撤銷。
-- 行程、記帳、伴手禮、準備清單及住宿租車資料使用同一份共享資料。
-- 新增 revision 版本衝突防護、草稿下載、約 15 秒輪詢同步。
-- 提供 Supabase SQL、完整部署教學、模擬與真實 API 驗收腳本。
+- Family group labels, family member quick selection and group net balance overview.
+- Equal, integer-weight and exact TWD allocation with live per-member preview.
+- Payment method, receipt reference and private HTTPS receipt links.
+- Expense date/category/keyword filters and expanded allocation details.
+- Repayment ledger with partial repayments, suggested transfer prefill, member paid/share/sent/received/net breakdown.
+- Separate expense and settlement CSV exports; repayments excluded from trip spending.
+- Backward-readable V0.1/V0.2 schema-1 JSON; cloud revision and role protection retained.
+- Supabase V0.2 → V0.3 migration and client compatibility guard.
+
+## Upgrade
+Back up JSON and cloud-config.js. Existing Supabase projects run migrate_v0.2_to_v0.3.sql; new projects run setup.sql only. Update all devices. Local-only mode needs no SQL. Do not overwrite configured public URL/key with the template.
 
 ## Known Limitations
-- 需自行完成 Supabase 設定與真實權限驗收；預設仍是本機模式。
-- 雲端整份 JSON 同步，不支援自動合併、離線寫入、照片上傳、Google OAuth。
-- 固定 JEJU 2027 日期及 8 位分帳成員；PWA、真機及 Supabase 端測試待執行。
+Receipt image upload, live FX, auto conflict merging, and full server schema validation are not included. Live Supabase and real-device tests remain pending. Older clients cannot use migrated cloud data. Do not import V0.3 backups into older versions.
