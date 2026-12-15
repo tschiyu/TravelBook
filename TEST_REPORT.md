@@ -1,23 +1,25 @@
-# TravelBook V1.0.0 — Release verification
+# TravelBook V1.0.1 — Verification
 
-## Passed in the release environment
+## Passed in this release environment
 
-- Node.js syntax checks: all main JS and JS maintenance scripts.
-- 12 JavaScript suites: core, finance, planner, render, cloud, tools, multitrip, assistant, sync, media, currency, release. Includes original NT$107,095 airfare, 500 finance rounding cases, 12 currency symbols, historical accounting, optional fields, media caps/crop coordinates, conflict protection, viewer restrictions (mocked), history/trash (mocked), stale local-tab write prevention, stale auth refresh rejection, AbortController fallback and scope-specific service-worker behavior (mocked).
-- Python unittest: 8 cases for migration script/checksum and updater allowlist/cleanup.
-- Chromium actual DOM/canvas inline test (`tests/release_browser.py`): 320×700, 390×844 and 1280×900, page navigation, horizontal-overflow check, no page errors. At 390px: synthetic PNG file selection, real canvas crop and zoom, cover save, shopping creation, product image upload, receipt image upload, full-size preview and three saved image records in the in-memory storage stub. Preview is an inline local-mode render, not a production screenshot.
-- Actual isolated Git repository and bare remote: V0.10 -> V1.0 via update.py, removal of a simulated leftover CLOUD_V0.9.md, preservation of cloud-config.js and custom-notes.md, all four migrations byte-identical, commit ancestry preserved, clean worktree and matching remote HEAD. Windows BAT itself was not executed.
-- No new SQL. All four canonical migrations byte-identical to V0.10.
+- All main JavaScript files syntax checked. 13 Node regression suites: core, finance, planner, render, cloud, tools, multitrip, assistant, sync, media, currency, release, roadbook.
+- Route: Haversine calculation, travel modes, manual zero/overrides, missing coordinates, long-distance suppression, canceled/empty/single-stop days, gap-safe SVG, overlap hints, map URLs, and optional field validation.
+- Member removal: pending equal shares recalculated from eight to seven, original NT$107,095 total unchanged; paid shares reassigned exactly and other balances unchanged; direct repayment to replacement blocked; last active member protected; shopping/task owner cleared, votes and personal packing/baggage removed; mocked cloud revision conflict preserves draft without a retry.
+- Offline booklet: five days including empty day, linked table of contents, separate transport/accommodation/rental categories, daily route estimates, HTML escaping, no ledger, A4 print stylesheet and daily page breaks.
+- Eight Python tests for updater and migration script.
+- Inline Chromium actual DOM/canvas tests: 390, 320 and 1280 px. Mobile route summary and SVG using synthetic coordinates, member deletion confirmation form with pending equal-share recalculation, five-day booklet DOM and print CSS, existing cover crop, shopping photo, receipt upload/preview, navigation and horizontal overflow. Browser storage is an in-memory stub. No actual road-routing service queried.
+- Isolated Git update V1.0 -> V1.0.1: pull, copy, known obsolete-file cleanup, cloud-config and custom file preservation, migration equality, commit ancestry, remote HEAD and clean working tree. Windows BAT itself not executed.
+- No new SQL; all four existing migrations are byte-identical to V1.0.
 
-## Remaining deployment acceptance
+## Limitations and outstanding acceptance
 
-- Chromium direct navigation (including intercepted test URL) blocked by ERR_BLOCKED_BY_ADMINISTRATOR. Service worker lifecycle was tested with mocked browser APIs, not real installation. Inline test uses in-memory storage, not actual browser persistence.
-- Real iPhone/Android PWA installation, offline reload, touch interaction, native picker, and storage persistence still need device testing. HEIC conversion is not built in.
-- No production GitHub or Supabase credentials were used. GitHub Actions, live multi-device cloud operations, RLS, Storage policies and migration ledger must be verified after deployment using a disposable trip. No production data or repository was modified.
-- The local multi-tab check detects a changed saved snapshot before a write; it is not an atomic inter-tab locking protocol. Prefer a single active local edit tab.
-- Cloud still uses full-document revision and polling, not WebSocket or offline writes. Unstored drafts are in memory; export them before switching or updating. JSON backup does not contain original cloud attachments, permissions or history.
+- RoadMap is an ordered stop diagram and approximate coordinate-based planning estimate. No road geometry, actual distance, live traffic, geocoder, schedule or traffic provider. Missing data is shown as pending; first inbound leg excluded. Existing trips are not silently populated with coordinates.
+- Member deletion is a frontend transaction using the existing document revision API, not a dedicated server delete endpoint. It does not delete auth accounts or invitations. The old API still accepts older compatible clients; update all editors. JSON backups/history may contain old member records. Reassignment is a deliberate change of accounting responsibility. Back up before deletion.
+- Native iPhone/Android, real storage persistence, actual offline/PWA installation, formal GitHub Actions, live Supabase and Storage rights remain unverified. Chromium direct navigation has been restricted in this environment; tests use inline HTML and synthetic storage. Print CSS checked; actual physical print output may vary by browser. PDF generated by user's browser print dialog, not bundled PDF renderer.
+- No production GitHub or Supabase credentials used; no live data or repository modified. Use a disposable trip for production acceptance.
+- Booklet excludes financial data, private attachment originals, email and invites; free-text notes and addresses can still contain sensitive data.
 
-## Canonical migration SHA-256 (unchanged)
+## Canonical migration SHA-256 (unchanged from V1.0)
 f4b9ce201f97557ccca6dcb72677b3accaadb2ab10cb5601bb434e4cc72af7d2  supabase/migrations/20261215000100_api_v1.sql
 a8d0c975e7b1c3dacf6df1141f46488278d5eadbe63c4a5454d60ba7ac3535e1  supabase/migrations/20261215000200_schema_v2.sql
 5aabf1bf45bf96df1141d94c337e620d2c1d6ca37bb4efd7a0e49eb2bfb98e45  supabase/migrations/20261215000300_sync_v1.sql

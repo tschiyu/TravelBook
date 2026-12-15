@@ -19,7 +19,7 @@ Already applied: 20261215000400_media_v1.sql
 
 若已部署 V0.9，四份均應為 `Already applied`。從 V0.5 直接升級則後續三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.0.0、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.0.1、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -57,9 +57,16 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V1.0 驗收
+## V1.0.1 驗收
 
 - `python tests/release_browser.py` 可執行內嵌 Chromium UI 測試（需 Playwright、Pillow 與 Chromium，可用 CHROMIUM 指定執行檔）。這不是正式網站、PWA 或資料庫測試。
 - 正式部署後，用獨立測試旅程確認 iPhone/Android 安裝、離線小冊、兩台裝置共同修改、圖片及收據權限。
 - 若同時開啟多個本機分頁，測試第一頁先儲存，再於舊頁儲存，應拒絕覆寫；保留輸入、關閉編輯視窗、重新開啟後再修改。
 - GitHub Actions 會自動執行新增 release 測試；正式 GitHub Actions 成功才代表發布成功。
+
+### V1.0.1 新增驗收
+
+- 在測試旅程填兩個座標、手動距離與交通時間，核對 RoadMap 和小冊。未定位不得顯示假估算。
+- 測試刪除無帳務旅客、待確認均分重算、已付款費用承接；確認支出總額不變。不要在正式旅程測試刪除。
+- 下載離線 HTML，核對每天、空白日、交通住宿與列印版。
+- 本版無新增 SQL；使用原自動部署。請所有編輯者更新，舊版仍可使用相同 API，無法在伺服器強制阻止舊版客戶端。

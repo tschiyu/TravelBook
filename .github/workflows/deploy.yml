@@ -26,7 +26,7 @@ jobs:
           package-manager-cache: false
       - name: Regression tests
         run: |
-          for test in core finance planner render cloud tools multitrip assistant sync media currency release; do node "tests/$test.test.js" || exit 1; done
+          for test in core finance planner render cloud tools multitrip assistant sync media currency release roadbook; do node "tests/$test.test.js" || exit 1; done
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare static site (allowlist only)
         run: |

@@ -31,3 +31,6 @@
 @media print{.compact-details,.route-plan{display:block}.top,#bottom-nav{display:none!important}}
 
 @media(max-width:620px){.topright #trip-switch{max-width:108px}.topright{flex:0 1 auto}.brand{padding:0}.top{justify-content:space-between}}
+
+/* V1.0.1: daily roadmap */
+.road-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.road-metrics>div{background:var(--surface,#f0f5f2);padding:9px;border-radius:10px;min-width:0}.road-metrics small,.road-node small,.road-leg small{display:block;color:#61736c;font-size:.74rem;overflow-wrap:anywhere}.road-metrics b{font-size:1rem;display:block;margin:3px 0;overflow-wrap:anywhere}.road-node{display:flex;align-items:center;gap:9px;padding:7px 0}.road-node>div{flex:1;min-width:0;overflow-wrap:anywhere}.road-index{display:grid;place-items:center;background:#245e53;color:white;border-radius:50%;width:27px;height:27px;flex:none;font-weight:700;font-size:.8rem}.road-leg{margin-left:13px;border-left:2px dashed #9bbcb0;padding:7px 0 7px 21px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.82rem}.road-leg>div{flex:1;min-width:100px}.road-leg a{font-size:.75rem}.road-explain{margin-top:8px}.road-explain summary{font-size:.8rem}.road-metrics+ p{margin-bottom:8px}.route-plot svg{width:100%;max-height:220px}.road-node .secondary{flex:none}
