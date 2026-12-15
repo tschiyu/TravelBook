@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo TravelBook V1.2.2 - GitHub Sync and Safe Release
+echo TravelBook V1.4.0 - GitHub Sync and Safe Release
 echo Mode 1: Sync + release. Mode 2: Sync only.
 where py >nul 2>nul
 if errorlevel 1 (

@@ -1,4 +1,4 @@
-"""V1.2.2 inline Chromium acceptance. Real DOM and canvas, synthetic in-memory storage.
+"""V1.4.0 inline Chromium acceptance. Real DOM and canvas, synthetic in-memory storage.
 No network, SW registration, cloud or real browser storage verification.
 Run: python tests/release_browser.py [preview-directory]
 """
@@ -28,24 +28,73 @@ with sync_playwright() as p:
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
         page.locator('.hero').wait_for();assert '107,095' in page.locator('main').inner_text()
+        page.locator('#trip-switch').click();page.get_by_role('heading',name='我的旅程',exact=True).wait_for()
+        page.locator('[data-action=trip-template][data-id=japan]').click();assert page.locator('#editor [name=currency]').input_value()=='JPY'
+        assert page.locator('#editor [name=country]').input_value()=='日本'
+        page.locator('#editor [data-action=close]').first.click()
+        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_1.4.0_library.png'))
+        page.evaluate("window._originalTrip=C.clone(state);window.confirm=()=>true")
+        page.locator('[data-action=trip-template][data-id=weekend]').click()
+        page.locator('#editor button[type=submit]').click();page.locator('.hero').wait_for()
+        assert page.evaluate("state.trip.currency==='TWD'&&state.tasks.length===3&&C.days(state).length===2&&state.expenses.length===0")
+        page.evaluate("commit(window._originalTrip)")
+        print(f'PASS: {width}px trip library, template form and creation')
+        page.evaluate("setTab('mapstudio');mutate(n=>{n.events[0].lat='24.25';n.events[0].lng='120.60';n.events[1].lat='24.26';n.events[1].lng='120.61'})")
+        page.locator('[data-action=map-zoom][data-id="1"]').click();assert page.evaluate('mapViewState.z')>page.evaluate('mapViewModel.baseZ')
+        page.locator('[data-action=map-pan][data-id=right]').click();assert page.evaluate('mapViewState.cx')>0
+        page.locator('[data-action=map-fit]').click();assert page.evaluate('mapViewState') is None
+        box=page.locator('.studio-canvas').bounding_box();page.mouse.move(box['x']+10,box['y']+10);page.mouse.down();page.mouse.move(box['x']+70,box['y']+45);page.mouse.up();assert page.evaluate('mapViewState') is not None
+        page.locator('[data-action=map-fit]').click()
+        page.evaluate("window.confirm=()=>true;window._wikiFetch=window.fetch;window.fetch=async()=>({ok:true,json:async()=>({query:{search:[{pageid:12,title:'測試百科景點'}]}})})")
+        page.locator('#map-query').fill('機場');page.locator('[data-action=map-wiki]').click();page.get_by_text('測試百科景點',exact=False).wait_for();page.evaluate('()=>{window.fetch=window._wikiFetch}')
+        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_1.4.0_map.png'))
+        page.evaluate("mutate(n=>{for(const e of n.events.slice(0,2)){e.lat='';e.lng=''}})")
+        print(f'PASS: {width}px map zoom, pan, drag, reset and mocked wiki search')
+        page.evaluate("setTab('itinerary')");page.locator('.event [data-action=detail-open]').first.click();page.locator('.place-detail').first.wait_for()
+        assert page.locator('.place-detail [data-action=dm-open]').count()==1
+        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_1.4.0_detail.png'))
+        print(f'PASS: {width}px place detail page')
+        page.evaluate("setTab('ontrip')");initial_title=page.locator('.travel-focus h2').inner_text()
+        page.locator('.travel-focus [data-action=travel-done]').click();assert page.locator('.travel-focus h2').inner_text()!=initial_title
+        assert page.evaluate('travelDone.size')==1
+        page.locator('.travel-focus [data-action=travel-expense]').click();assert page.locator('#editor [name=date]').input_value()==page.evaluate('travelFocusDate');page.locator('#editor [data-action=close]').first.click()
+        page.locator('[data-action=travel-reset]').click();assert page.evaluate('travelDone.size')==0
+        if width==390 and OUT:
+            page.evaluate('window.scrollTo(0,0)');page.screenshot(path=str(OUT/'TravelBook_1.4.0_ontrip.png'))
+        print(f'PASS: {width}px travel mode next stop and quick expense')
+        page.evaluate("setTab('home')")
         nav='#bottom-nav' if width<500 else '#side-nav'
         if width==390 and OUT:
-            OUT.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(OUT/'TravelBook_V1.2.2_mobile_preview.png'),full_page=True)
+            OUT.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(OUT/'TravelBook_V1.4.0_mobile_preview.png'),full_page=True)
         for tab in ['itinerary','expenses','shopping','home']+(['more'] if width<500 else ['settings']):
             page.locator(nav+' [data-tab='+tab+']').click();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,tab)
             if tab=='itinerary':
                 first=page.locator('.event').first
                 height0=first.bounding_box()['height']; photo=first.locator('.loc-photo').bounding_box()['height']; assert height0<500 and photo<300,(width,height0,photo)
                 print(f'PASS: {width}px first itinerary card={height0:.0f}px, photo={photo:.0f}px')
-                if width==1280 and OUT: first.screenshot(path=str(OUT/'TravelBook_V1.2.2_desktop_card.png'))
+                if OUT: page.screenshot(path=str(OUT/('TravelBook_V1.4.0_desktop_planner.png' if width==1280 else f'TravelBook_V1.4.0_itinerary_{width}.png')))
+        # Trip-first workspace and one-step add (same actual state/validation/commit path).
+        page.evaluate("setTab('itinerary')")
+        page.locator('[data-action=plan-view][data-id=map]').click();assert page.locator('.plan-map').is_visible() and not page.locator('.plan-list').is_visible()
+        page.locator('[data-action=plan-locate]').first.click();assert page.locator('#editor [name=lat]').is_visible();page.locator('#editor [data-action=close]').first.click()
+        page.locator('[data-action=plan-view][data-id=list]').click();assert page.locator('.plan-list').is_visible() and not page.locator('.plan-map').is_visible()
+        page.locator('.planner-head [data-action=plan-add]').click();page.locator('#plan-query').fill('一鍵加入測試')
+        page.locator('[data-action=plan-create]').click();page.get_by_role('heading',name='一鍵加入測試',exact=True).wait_for();assert not page.locator('#dialog').is_visible()
+        assert page.evaluate("state.events.filter(e=>e.title==='一鍵加入測試').length") == 1
+        page.locator('.planner-head [data-action=plan-add]').click();page.locator('#plan-query').fill('一鍵加入測試');page.locator('[data-action=plan-create]').click();assert page.evaluate("state.events.filter(e=>e.title==='一鍵加入測試').length") == 1
+        page.evaluate("mutate(n=>n.events=n.events.filter(e=>e.title!=='一鍵加入測試'))")
+        page.evaluate("mutate(n=>n.places.push({id:'quick-test',title:'收藏景點測試',korean:'',address:'測試地址',map:'',lat:'',lng:'',note:'備註',category:'景點',duration:'30',photo:'',votes:[]}))")
+        page.locator('#plan-query').fill('收藏景點');page.locator('[data-action=plan-insert][data-id=quick-test]').click();page.get_by_role('heading',name='收藏景點測試',exact=True).wait_for();assert page.evaluate("state.events.some(e=>e.sourcePlace==='quick-test'&&e.address==='測試地址'&&e.duration==='30')")
+        page.evaluate("mutate(n=>{n.events=n.events.filter(e=>e.sourcePlace!=='quick-test');n.places=n.places.filter(e=>e.id!=='quick-test')})")
+        print(f'PASS: {width}px itinerary/map switch, one-step name and favorite insertion, duplicate protection')
         # Compact editor: actual DOM, retained optional values, native validation opens closed group.
         page.evaluate("setTab('itinerary')")
-        page.locator('[data-action=edit-event][data-id=""]').click()
+        page.locator('.planner-head [data-action=plan-add]').click();page.locator('#plan-query').fill('簡易新增測試');page.locator('[data-action=plan-custom]').click();assert page.locator('#editor [name=title]').input_value()=='簡易新增測試'
         assert page.locator('#editor [name=title]').is_visible()
         assert page.locator('#editor [name=lat]').count()==1 and not page.locator('#editor [name=lat]').is_visible()
         assert page.locator('#editor .form-section[open]').count()==0
         assert page.evaluate("(()=>{const b=document.querySelector('#editor button[type=submit]').getBoundingClientRect();return b.bottom<=innerHeight&&b.top>=0})()")
-        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_V1.2.2_editor_preview.png'))
+        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_V1.4.0_editor_preview.png'))
         page.locator('#editor [name=title]').fill('簡易新增測試')
         page.locator('#editor button[type=submit]').click();page.get_by_role('heading',name='簡易新增測試',exact=True).wait_for()
         event_id=page.evaluate("state.events.find(e=>e.title==='簡易新增測試').id")
@@ -71,17 +120,17 @@ with sync_playwright() as p:
         page.evaluate("mutate(n=>n.expenses=n.expenses.filter(e=>e.title!=='簡易記帳測試'))")
         page.evaluate("setTab('settings')")
         assert page.locator('[data-action=edit-trip]').is_visible() and not page.locator('[data-action=delete-member]').first.is_visible()
-        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_V1.2.2_settings_preview.png'),full_page=True)
+        if width==390 and OUT: page.screenshot(path=str(OUT/'TravelBook_V1.4.0_settings_preview.png'),full_page=True)
         print(f'PASS: {width}px compact editor, hidden values retained, native validation opens section, expense defaults and settings')
         if width==390:
             page.locator(nav+' [data-tab=home]').click();page.locator('.hero-change').click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('#crop-zoom').fill('1.5');page.locator('#crop-y').fill('75');page.locator('[data-action=media-save]').click();page.locator('.hero-photo').wait_for();page.wait_for_function('document.querySelector(".hero-photo")?.naturalWidth>0')
             page.locator(nav+' [data-tab=shopping]').click();page.locator('[data-action=edit-shop][data-id=""]').click();page.locator('[name=title]').fill('測試伴手禮');page.locator('#editor button[type=submit]').click();page.get_by_text('測試伴手禮',exact=True).wait_for()
-            page.locator('[data-action=media-add][data-id$="|photo"]').first.click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('#media-label').fill('商品照片');page.locator('[data-action=media-save]').click();page.get_by_text('商品照片',exact=True).wait_for();page.locator('[data-action=media-view]').first.click();page.locator('.media-full-image').wait_for();page.locator('[data-action=media-close]').click()
+            page.locator('[data-action=media-add][data-id$="|photo"]:visible').first.click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('#media-label').fill('商品照片');page.locator('[data-action=media-save]').click();page.locator('.dm-cover img').first.wait_for();page.locator('.dm-cover[data-action=media-view]').first.click();page.locator('.media-full-image').wait_for();page.locator('[data-action=media-close]').click()
             page.locator(nav+' [data-tab=expenses]').click();page.locator('[data-action=media-add][data-id$="|receipt"]').first.click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('#media-label').fill('發票');page.locator('[data-action=media-save]').click();page.get_by_text('發票',exact=True).wait_for()
             saved=page.evaluate('JSON.parse(localStorage.getItem(TB.KEY))');assert len(saved['media'])==3
             # Deliberately artificial coordinates for isolated tests, not real trip data.
             page.evaluate("mutate(n=>{Object.assign(n.events[0],{lat:'0',lng:'0'});Object.assign(n.events[1],{lat:'0',lng:'0.1',travelMode:'drive'});Object.assign(n.events[2],{distance:'2.5',drive:'8',travelMode:'walk'})})")
-            page.locator(nav+' [data-tab=itinerary]').click();page.locator('.route-plan summary').first.wait_for();assert '約 17.5 km' in page.locator('.road-metrics').inner_text();assert '約 34 分' in page.locator('.road-metrics').inner_text();assert page.locator('.route-plot svg').count()==1;assert page.locator('.illustrated-map').count()>=1
+            page.locator(nav+' [data-tab=itinerary]').click();page.locator('[data-action=plan-view][data-id=map]').click();page.locator('.route-plan summary').first.wait_for();assert '約 17.5 km' in page.locator('.road-metrics').inner_text();assert '約 34 分' in page.locator('.road-metrics').inner_text();assert page.locator('.route-plot svg').count()==1;assert page.locator('.illustrated-map').count()>=1
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.locator('header.top [data-tab=settings]').click();page.get_by_text('8 位使用中 · 管理成員',exact=True).click();page.locator('[data-action=delete-member][data-id=m8]').click();page.locator('[name=strategy]').select_option('pending');page.locator('[name=confirmation]').fill('DELETE');page.locator('#editor button[type=submit]').click();page.wait_for_function('state.members.length===7');assert page.evaluate('C.summary(state).total')==107095
             booklet=page.evaluate('bookletHTML(state)');book=context.new_page();book.set_content(booklet,wait_until='domcontentloaded');assert book.locator('.day').count()==5;assert book.locator('.illustrated-map').count()==5;assert book.locator('.day').first.locator('.leg').count()==5;assert book.evaluate('document.documentElement.scrollWidth <= innerWidth');book.emulate_media(media='print');assert book.locator('.day').first.evaluate("e=>getComputedStyle(e).breakBefore")=='page';book.close();print('PASS: roadmap estimate display, member deletion form, 5-day offline booklet DOM and print stylesheet')
@@ -93,16 +142,16 @@ with sync_playwright() as p:
             page.evaluate("setTab('tools')");page.locator('#book-theme').select_option('photo');assert page.locator('#book-photos').count()==1
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth');print('PASS: map studio search/pin, mocked road request, booklet options')
             # Location catalog, age filter and mocked official Places photo display.
-            page.evaluate("setTab('itinerary')")
+            page.evaluate("setTab('itinerary')");page.locator('[data-action=plan-view][data-id=list]').click()
             page.locator('[data-action=dm-open]').first.click();page.get_by_text('購物 DM',exact=False).first.wait_for();page.locator('[data-action=dm-add]').click();page.locator('[name=title]').fill('長輩茶點');page.locator('[name=audience]').select_option('長輩');page.locator('#editor button[type=submit]').click();page.get_by_text('長輩茶點',exact=True).wait_for();page.locator('#dm-audience').select_option('兒童');assert page.get_by_text('長輩茶點',exact=True).count()==0;page.locator('#dm-audience').select_option('長輩');assert page.get_by_text('長輩茶點',exact=True).count()==1
-            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.2.2_dm_preview.png'),full_page=True)
+            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.4.0_dm_preview.png'),full_page=True)
             # Old configuration is ignored; external links only, and private image selection works.
             page.evaluate("window.TRAVELBOOK_GOOGLE_PHOTOS={key:'OLD_KEY'};window.google={maps:{importLibrary:()=>{throw Error('Paid API called')}}};setTab('itinerary')")
             card=page.locator('.loc-photo').first;assert 'google.com/search?tbm=isch' in card.locator('.loc-photo-placeholder').get_attribute('href');card.locator('[data-action=locphoto-choose]').click();assert card.locator('[data-action=media-add]').count()==1;assert card.locator('[data-action=locphoto-google]').count()==0
             card.locator('[data-action=media-add]').click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('[data-action=media-save]').click();page.locator('.loc-photo-preview').first.wait_for()
             page.locator('[data-action=dm-open]').first.click();assert page.locator('[data-action=dm-research]').count()==0;assert page.locator('[data-action=dm-web]').count()==3
             page.evaluate("window.open=(url)=>{window.lastSearch=url};window.confirm=()=>true");page.locator('#dm-research-audience').select_option('兒童');page.locator('[data-action=dm-web][data-id=images]').click();assert 'tbm=isch' in page.evaluate('lastSearch');assert '兒童' in page.evaluate('decodeURIComponent(lastSearch)');assert page.evaluate('typeof TBCloud.researchDM')=='undefined';print('PASS: private photo upload, external product/image search, legacy key ignored, no paid controls')
-            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.2.2_dm_preview.png'),full_page=True)
+            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.4.0_dm_preview.png'),full_page=True)
 
 
         assert not errors,errors;print(f'PASS: {width}px UI and navigation');context.close()

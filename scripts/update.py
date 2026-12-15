@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse, re, subprocess, sys, shutil
 from urllib.parse import urlsplit
-VERSION="1.2.2"
+VERSION="1.4.0"
 ROOT=Path(__file__).resolve().parents[1]
 DEFAULT=r'D:\_GitHub_Owner_WorkSpace\_TravelBook_Github'
 TOP=['index.html','style.css','core.js','app.js','planner.js','tools.js','assistant.js','sync.js','media.js','cloud.js','cloud-ui.js','cloud-config.example.js','sw.js','manifest.webmanifest','.nojekyll','.gitignore','start.bat','start.sh','update.bat','README.md','CLOUD.md','DEPLOYMENT.md','.gitattributes','RELEASE_NOTE.md','TEST_REPORT.md']
