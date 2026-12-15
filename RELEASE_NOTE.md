@@ -1,31 +1,28 @@
-# TravelBook V0.7.0 — Smart Travel Assistant
+# TravelBook V0.8.0 — Advanced Cloud Synchronization
 
 ## Release Information
-- APP Version: 0.7.0
-- DB API Version: 1 (unchanged)
-- Data Schema Version: 2 (unchanged)
-- Database Migration Required: NO (from V0.6)
-- Manual Supabase Operation: NO (existing gated deployment)
+- APP Version: 0.8.0
+- DB API Version: 1 / Data Schema: 2 / Sync Protocol: 1
+- Database Migration Required: YES (new sync migration)
+- Manual Supabase Operation: NO with existing gated deployment
 - Cloud Config Update Required: NO
 
 ## New Features
-- Added per-traveler packing lists, quantities, estimated item weights, and packing progress.
-- Added outbound/return checked and cabin baggage allowances, actual weights and overweight warnings.
-- Added non-destructive bulk baggage setup and per-traveler common packing templates.
-- Added place detail fields for hours, admission, parking, official links and family/rainy-day tips.
-- Added private file-to-itinerary and file-to-expense associations, with explicit unlinking.
-- Added daily, out-of-trip, undated, category, currency and payment-method expense analysis.
-- Enhanced offline booklet with place detail text and quick-add packing entry.
+- Conservative three-way merge for compatible concurrent edits, with one revision-checked retry.
+- Conflict protection and unsaved draft export for incompatible changes.
+- Administrator-only history of up to 20 replaced trip snapshots, actor/time, JSON download, and version restoration.
+- Recoverable trip trash, restoration with existing membership, and explicit permanent deletion with attachment checks.
+- Server-side authorization for history, trash and private attachment access.
+- User-focused GitHub README with quick start, shared trip, practical feature guidance and mobile installation.
+- Separate deployment and maintenance instructions.
 
-## Compatibility
-- Preserved V0.5/V0.6 SQL migration files byte-for-byte.
-- Added optional JSON fields; existing DB API V1 and Data Schema 2 are retained.
-- Existing cloud accounts, trip IDs, roles, expenses and attachments remain unchanged.
-- Updated service-worker cache, release file manifest and GitHub Actions regression tests.
+## Compatibility and Maintenance
+- Preserved DB API V1, Data Schema 2 and both historical migrations.
+- Added one automatic sync protocol migration; older cloud clients must upgrade.
+- Preserved existing trips, account permissions and cloud configuration.
+- Updated PWA cache and regression tests.
 
 ## Known Limitations
-- No live AI recommendations, live POI information or airline rule lookup; user-entered details and baggage limits only.
-- Attachments use the existing authenticated private storage; one association per file, no inline gallery or binary JSON backup.
-- Packing is visible to all authorized trip members. New optional fields are validated on the client; trust-based family collaboration only.
-- V0.6 can still connect, but upgrading all devices is recommended; older full imports/resets may remove new fields.
-- Real Supabase, GitHub Actions, Windows and mobile browser validation remain pending.
+- Still uses document-level revision and polling, not real-time per-row synchronization or offline edits.
+- History starts at V0.8; attachments, account permissions and invitations are not restored with snapshots.
+- Live Supabase, production GitHub Actions, and mobile validation remain pending.

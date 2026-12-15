@@ -8,6 +8,11 @@ class MigrationTest(unittest.TestCase):
     def test_schema2(self):
         p=ROOT/'supabase/migrations/20261215000200_schema_v2.sql';s=m.migration_script(p)
         self.assertIn("'data_schema',2",s);self.assertIn("args->'schema'",s);self.assertIn('TB_CONFLICT',s);self.assertIn('TB_FILES_REMAIN',s);self.assertIn('not between 1 and 100',s);self.assertIn('JPY',s);self.assertIn('Already applied:',s);self.assertNotIn('drop table',s.lower())
+    def test_sync(self):
+        p=ROOT/'supabase/migrations/20261215000300_sync_v1.sql';s=m.migration_script(p)
+        for term in ['tb_trip_history','deleted_at','restore_version','restore_trip','purge_trip','TB_FILES_REMAIN','offset 20',"args->'sync'",'enable row level security','TB_CONFLICT','tb_file_access']:
+            self.assertIn(term,s)
+        self.assertIn('Already applied:',s)
     def test_reject_invalid(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'20261215000100_bad.sql';p.write_text('begin;\ncommit;\ncommit;');self.assertRaises(ValueError,m.migration_script,p)
