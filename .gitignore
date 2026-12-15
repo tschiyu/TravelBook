@@ -14,3 +14,9 @@ TravelBook-trip-*.json
 
 TravelBook-offline.html
 _site/
+
+# Historical exports and browser test output
+TravelBook-history-*.json
+TravelBook-*-draft.json
+desktop-preview.png
+mobile-preview.png

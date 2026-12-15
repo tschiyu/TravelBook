@@ -1,14 +1,22 @@
-# TravelBook V0.10.0 — Refined Edition
+# TravelBook V1.0.0 — Official Release
 
-## Changes
-- Consolidated cloud documentation into CLOUD.md and removed 12 obsolete/duplicate files. Guided updater now offers targeted Git cleanup, preserving custom files, cloud configuration, history and all four canonical migrations.
-- Replaced the app icon with a travel notebook, route and location-pin design; added iOS touch and Android maskable icons.
-- Simplified home shortcuts, grouped More menu, compacted cloud status, and made secondary itinerary controls and expense filters collapsible.
-- Added distinct symbols for all 12 supported currencies in amounts and currency selection. TWD settlement and underlying accounting are unchanged.
-- Updated user-facing README, deployment notes and regression tests.
+## Overview
+- First V1.0 release of the family travel planner: itineraries, navigation, shared expenses, souvenirs, luggage, private photos and receipts, travel booklet, trip history and recovery.
+- Retains the refined app icon, compact mobile UI, 12 currency symbols, and user-oriented README.
+
+## Stability & Maintenance
+- Added stale local-tab write protection and safe refresh after editing.
+- Added authentication refresh race protection and AbortController timeout fallback.
+- Added scope-specific PWA caches, fresh shell downloads, and an explicit static asset allowlist.
+- Added unsaved-draft warnings before trip switching, logout, restoration, and update.
+- Expanded automated regression and browser UI acceptance coverage.
 
 ## Compatibility
-- APP 0.10.0 / DB API 1 / Schema 2 / Sync 1 / Media 1.
-- No new database migration from V0.9; existing migration checksums unchanged.
-- Existing cloud config and trip data retained. Earlier versions may still require pending migrations.
-- Live browser, mobile and production deployment acceptance pending.
+- APP 1.0.0 / DB API 1 / Schema 2 / Sync 1 / Media 1.
+- No new database migration from V0.9 or V0.10; existing canonical migrations are unchanged.
+- Existing cloud configuration, Git history, trips, permissions and images are retained by the update process.
+- Upgrade with update.bat and verify gated deployment.
+
+## Validation status
+- Local automated and inline Chromium tests passed. Production GitHub Actions, real Supabase/RLS, PWA installation and iPhone/Android acceptance remain pending.
+- Local mode supports one active trip; cloud writes require a connection; private cloud original files are not included in JSON backups. HEIC requires conversion.

@@ -2,13 +2,13 @@
 
 給自行架設及更新網站的管理者；一般旅遊使用者請看 [README](README.md)。
 
-## 既有 V0.5–V0.9 自動部署環境
+## 既有 V0.5–V0.10 自動部署環境
 
 1. 暫停家庭成員修改旅程，匯出各重要旅程 JSON，私人附件另行下載。保留既有 `cloud-config.js`，不要上傳備份至 GitHub。
 2. 安裝 Git 與 Python 3（Windows 可使用 `py -3 --version`、`git --version` 確認）。從版本 ZIP 解壓到**新資料夾**，不要覆蓋 Git 工作目錄。
 3. 雙擊 `update.bat`，預設 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，依提示確認 Pull、差異、Commit、Push。工具只複製發布清單，並列出已知淘汰檔案，詢問是否使用 git rm 清理；請輸入 y 以清除舊文件及重複 SQL。保留 cloud-config.js、.git、四份正式 Migration 與自訂檔案；不強制推送、不執行 git clean。
 4. 開啟 https://github.com/tschiyu/TravelBook/actions ，確認 `TravelBook gated deployment` 的 build 及 deploy 都成功，並展開 build → Apply pending database migrations。
-5. 從 V0.9 升級預期顯示（本版無新增 SQL）：
+5. 從已完成 V0.9／V0.10 的環境升級預期顯示（本版無新增 SQL）：
 
 ```
 Already applied: 20261215000100_api_v1.sql
@@ -19,7 +19,7 @@ Already applied: 20261215000400_media_v1.sql
 
 若已部署 V0.9，四份均應為 `Already applied`。從 V0.5 直接升級則後續三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V0.10.0、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9 與本版使用相同協定。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.0.0、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -47,7 +47,7 @@ Already applied: 20261215000400_media_v1.sql
 ## 測試指令
 
 ```sh
-for t in core finance planner render cloud tools multitrip assistant sync media currency; do node "tests/$t.test.js" || exit 1; done
+for t in core finance planner render cloud tools multitrip assistant sync media currency release; do node "tests/$t.test.js" || exit 1; done
 python -m unittest discover -s tests -p 'test_*.py'
 ```
 
@@ -56,3 +56,10 @@ python -m unittest discover -s tests -p 'test_*.py'
 ## App Icon
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
+
+## V1.0 驗收
+
+- `python tests/release_browser.py` 可執行內嵌 Chromium UI 測試（需 Playwright、Pillow 與 Chromium，可用 CHROMIUM 指定執行檔）。這不是正式網站、PWA 或資料庫測試。
+- 正式部署後，用獨立測試旅程確認 iPhone/Android 安裝、離線小冊、兩台裝置共同修改、圖片及收據權限。
+- 若同時開啟多個本機分頁，測試第一頁先儲存，再於舊頁儲存，應拒絕覆寫；保留輸入、關閉編輯視窗、重新開啟後再修改。
+- GitHub Actions 會自動執行新增 release 測試；正式 GitHub Actions 成功才代表發布成功。

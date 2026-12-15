@@ -1,6 +1,6 @@
 # TravelBook｜雲端設定及驗收
 
-適用 V0.10.0；使用者教學見 [README](README.md)，更新見 [DEPLOYMENT](DEPLOYMENT.md)。
+適用 V1.0.0；使用者教學見 [README](README.md)，更新見 [DEPLOYMENT](DEPLOYMENT.md)。
 
 ## 首次設定（既有自動部署者跳過）
 
@@ -26,7 +26,7 @@
 未來新增 migration：新增 `YYYYMMDDHHMMSS_description.sql`，用外層 begin; / commit;，禁止內層 transaction 或 psql meta commands，保留所有歷史檔案不改內容。資料庫已套用的 schema 不會被自動回滾；破壞性 migration 不應自動部署，先備份並安排人工驗收。
 
 
-V0.10 沒有新增 SQL。四份正式 SQL 保留在 `supabase/migrations/`，歷史重複 SQL 已移除，禁止在已遷移的正式 DB 重跑 baseline。手動模式切換自動部署前需確認實際 DB 與 ledger。
+V1.0 沒有新增 SQL。四份正式 SQL 保留在 `supabase/migrations/`，歷史重複 SQL 已移除，禁止在已遷移的正式 DB 重跑 baseline。手動模式切換自動部署前需確認實際 DB 與 ledger。
 
 ## 私人附件
 
@@ -50,14 +50,14 @@ V0.10 沒有新增 SQL。四份正式 SQL 保留在 `supabase/migrations/`，歷
 
 ## 部署驗收（使用獨立測試旅程）
 
-1. 四份 SQL 自動完成、重跑均 Already applied；V0.8 及以前客戶端不支援 Media 1，V0.9／V0.10 可登入。
+1. 四份 SQL 自動完成、重跑均 Already applied；V0.8 及以前客戶端不支援 Media 1，V0.9／V0.10／V1.0 使用相同協定。
 2. 兩台裝置開啟同一旅程：修改不同景點，均應保留；修改同一欄應拒絕第二筆並保留草稿；同一筆帳務衝突不可合併。
 3. 管理者載入歷史，核對帳號與時間、下載及還原。Editor/Viewer 嘗試呼叫歷史 RPC 應拒絕。
 4. 使用含私人附件的測試旅程移入回收筒；家人不可開啟、原有附件不可讀取、舊邀請不可接受。還原後確認權限和附件恢復。
 5. 再移入回收筒，永久刪除需先清空附件；確認另一同名旅程及本機資料不受影響。
 6. 檢查既有機票金額、歷史分帳、行李資料、離線小冊及手機更新。
 
-V0.10 無新增 SQL；正式 Supabase 權限及多人操作仍需實測，不得把模擬測試當作權限實測結果。
+V1.0 無新增 SQL；正式 Supabase 權限及多人操作仍需實測，不得把模擬測試當作權限實測結果。
 
 ## 圖片實機驗收
 
@@ -70,3 +70,7 @@ V0.10 無新增 SQL；正式 Supabase 權限及多人操作仍需實測，不得
 6. 以 iPhone/Android 測試相簿選取、裁切預覽、橫直圖、PDF 下載、重新載入及 PWA 更新。HEIC 不支援，先轉 JPEG。
 
 請在測試旅程驗收正式 Supabase SQL、RLS、手機及 GitHub Actions。本版未完成正式實機驗收。
+
+## V1.0 維護注意事項
+
+未新增 SQL 或修改歷史 Migration。前端新增登入刷新競態保護、舊瀏覽器逾時控制備援及本機多分頁版本檢查；雲端仍使用相同的權限、Revision 與 15 秒輪詢。衝突草稿僅保存在當頁記憶體，應在切換／登出／更新之前下載。PWA 快取以安裝 scope 隔離，只攔截指定靜態檔案及首頁導覽；不快取雲端 API。舊版未分 scope 的快取不主動刪除，以免影響其他安裝。
