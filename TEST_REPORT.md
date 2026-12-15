@@ -1,20 +1,11 @@
-# TravelBook V1.5.3 Test Report
+# TravelBook V1.5.4 Test Report
 
-Baseline: V1.5.2. Tested in the local Linux build environment, not the production deployment.
+Baseline V1.5.3. DB API 1 / Data schema 2 / Sync 1 / Media 1; no new SQL.
 
-| Test | Result |
-|---|---|
-| 21 JavaScript regression suites (excludes live Supabase test) | PASS |
-| 26 Python migration/updater tests | PASS |
-| Actual inline Chromium, 320 / 390 / 1280 px | PASS |
-| 13 other editor types, footer bounds, field horizontal bounds | PASS |
-| 12 main pages, document horizontal bounds | PASS |
-| FX automatic latest/historical, future date label, TWD=1, request cache, manual override, failure fallback (mock service) | PASS |
-| Same-day expense/event options and clearing on date change | PASS |
-| Weight and amount sliders, exact-sum validation, integer total conservation | PASS |
-| Create expense + PNG receipt in one save, saved rate remains on re-edit (simulated local storage, actual Canvas encoding) | PASS |
-| Six canonical SQL migrations byte-identical to V1.5.2 | PASS |
-| Real Frankfurter endpoint | NOT RUN: DNS resolution unavailable in test environment |
-| Real iOS Safari/PWA, Android and live Supabase Storage | Pending production acceptance |
-
-Reproduce: `python tests/expense_browser.py` (requires Playwright, Chromium, Pillow); `python -m unittest discover -s tests -p 'test_*.py'`; run each `tests/*.test.js` except `cloud_live.test.js`, which needs a disposable live project. Screenshots contain synthetic rates and example receipts, not real exchange quotes. Cloud upload uses the existing private Storage policy; no new schema or paid service. The UI changes were tested in Chromium, not WebKit. The saved monetary rate remains the authoritative rate for accounting. An uploaded cloud file may remain unlinked if the subsequent trip commit fails; the app reports this and does not automatically delete the object.
+- JavaScript: 22 local suites PASS (cloud_live excluded). Added prep_search.test.js covering aliases, regional area variants, geographically grounded Wikipedia titles, independent member tasks, idempotent template creation, concurrent template merge, separate completion merge and copy reset.
+- Python: 26 unittest tests PASS, including update/migration guards.
+- Chromium embedded page (actual HTML/CSS/JS, mocked storage/services): 320, 390, 430, 768, 1280 px PASS. Sixteen pages checked for horizontal overflow including actual place detail; travel day buttons checked for text and rectangle overlap and active-day visibility. Tested adding all member templates, repeat creation, independent completion, member-select and new task ownership, Snoopy alias lookup and automatic unknown Chinese query fallback. Long trip title checked on travel page.
+- Existing expense_browser.py: 320,390,1280 px PASS after layout changes, covers expense form and 13 additional editors, dates, FX mocks, manual override, sliders and receipt upload. This was run before final pure-logic alias fallback and stable prep IDs changes; those changes separately passed new browser/core tests.
+- Six migration files byte-identical to V1.5.3.
+- Actual Photon lookup attempt failed with DNS resolution error in execution environment. Wikipedia/Photon results in browser test are mocks, not live geographic validation. No native iPhone Safari, live Supabase, production Pages or real WebGL acceptance in this run.
+- No paid APIs, no new secrets. Existing shared role model retained; member preparation records are independent per traveler, not private per-user access controls.

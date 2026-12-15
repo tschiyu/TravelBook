@@ -25,7 +25,7 @@ Applied: 20261215000600_disable_paid_dm.sql
 
 若已部署 V1.2.0，前五份均應為 `Already applied`；第六份第一次會執行，之後跳過。若自 V1.1.4 升級，第五、六份依序執行。從 V0.5 直接升級則後續 Migration 會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V1.5.3、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V1.5.4、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -63,14 +63,14 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V1.5.2 驗收
+## V1.5.4 驗收
 
 - `python tests/release_browser.py` 可執行內嵌 Chromium UI 測試（需 Playwright、Pillow 與 Chromium，可用 CHROMIUM 指定執行檔）。這不是正式網站、PWA 或資料庫測試。
 - 正式部署後，用獨立測試旅程確認 iPhone/Android 安裝、離線小冊、兩台裝置共同修改、圖片及收據權限。
 - 若同時開啟多個本機分頁，測試第一頁先儲存，再於舊頁儲存，應拒絕覆寫；保留輸入、關閉編輯視窗、重新開啟後再修改。
 - GitHub Actions 會自動執行新增 release 測試；正式 GitHub Actions 成功才代表發布成功。
 
-### V1.5.2 簡化表單驗收
+### V1.5.4 簡化表單驗收
 
 - 新增行程僅填名稱，確認預設日期及分類狀態正確。
 - 編輯既有行程時不展開進階欄位，確認地址、座標、交通及 DM 資料保留。
@@ -82,7 +82,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 - 在測試旅程搜尋並選取兩個地點、手動距離與交通時間，核對 站間交通和小冊。未定位不得顯示假估算。
 - 測試刪除無帳務旅客、待確認均分重算、已付款費用承接；確認支出總額不變。不要在正式旅程測試刪除。
 - 下載離線 HTML，核對每天、空白日、交通住宿與列印版。
-- V1.5.2 無新增 SQL；保留 V1.2.1 停用舊付費入口的 SQL，使用原自動部署。請所有編輯者更新，舊版仍可使用相同 API，無法在伺服器強制阻止舊版客戶端。
+- V1.5.4 無新增 SQL；保留 V1.2.1 停用舊付費入口的 SQL，使用原自動部署。請所有編輯者更新，舊版仍可使用相同 API，無法在伺服器強制阻止舊版客戶端。
 
 ## 本次升級注意事項
 
@@ -103,7 +103,7 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 使用既有 GitHub Pages 與 Supabase Free 方案，在各服務額度內使用；定期檢查儲存與流量，勿自行升級付費方案。OpenFreeMap／Photon／OSRM 公共地圖服務與 Open-Meteo 非商業服務有使用條款及可用性限制，不能當成有 SLA 的商業服務。不需自訂定位端點或輸入經緯度；Photon 公共服務僅限合理查詢量。Supabase 預設寄信有限制，若需自訂 SMTP，可選用符合需求的免費額度服務；本版不要求購買 SMTP。
 
-## V1.5.2 跨電腦安全更新工具
+## V1.5.4 跨電腦安全更新工具
 
 `update.bat` 呼叫 `scripts/update.py`。選擇 1：同步＋進版，或 2：僅同步。亦可執行 `update.bat --sync-only`（可加工作目錄參數）。模式 2 不複製 ZIP、不 commit、不 push；只把既有 main fast-forward 到 GitHub。兩種模式均先確認工作目錄、origin fetch/push URL、main 分支、乾淨工作樹（含未追蹤非忽略檔案）、無進行中的 Git 操作及無隱藏 index flags。
 
@@ -125,9 +125,9 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 ## Windows CP950 編碼問題（V1.1.4 起修正）
 
-若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V1.5.2 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，選擇模式 1。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
+若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V1.5.4 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，選擇模式 1。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
 
-若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V1.5.2 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
+若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V1.5.4 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
 
 
 ## 本版新增驗收
@@ -139,14 +139,14 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 公開服務不保證可用或永久免費；本版未新增需計費 API、金鑰或訂閱。Photon 文件 https://github.com/komoot/photon/blob/master/docs/api-v1.md；OpenFreeMap https://openfreemap.org/quick_start/；MapLibre https://maplibre.org/maplibre-gl-js/docs/ 。正式外部服務仍須部署後測試。
 
-### V1.5.2 快速規劃驗收
+### V1.5.4 快速規劃驗收
 
 - 確認每日行程右下＋選單三種入口可用；收藏及 Photon 候選可加入，地圖可移動中心。搜尋僅對公開景點使用，不會背景大量查詢。
 - 用測試旅程刪除有關聯的行程，確認消費總額不變、下一段舊交通數據清除。
 - 搜尋選取兩站後保持待補；主動按「自動計算本日道路」確認後取得道路模型數據，最多 8 段，逐次間隔至少 1.25 秒，已有道路結果／手填完整者跳過。請避免大批或高頻使用公共服務；外部服務中斷則維持待補。實際 API / iOS / Android 待部署驗收。
 - 不需新增 SQL、API Key、Secrets；保留六份歷史 Migration 及原有安全更新工具。
 
-## V1.5.2 地圖引擎與搜尋
+## V1.5.4 地圖引擎與搜尋
 
 - GitHub Actions 在準備網站時執行 `npm pack maplibre-gl@5.24.2 --ignore-scripts`，複製 JS、CSS、授權檔至 `_site/vendor/`，不把第三方套件或金鑰寫入 Repository。不需要修改 GitHub Secrets。此步驟如無法取得 npm 套件會停止部署，不會發布不完整網站。
 - 正式站使用同來源 vendor 資源，localhost / file 本機測試載入固定版本 jsDelivr CDN；地圖仍需網路與支援 WebGL 的瀏覽器。地圖引擎和圖資不放入離線 PWA 快取。
@@ -155,11 +155,8 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 - 本次不需 SQL、API key 或付費設定，六份正式 Migration 完全不變。
 - 驗收：先更新網站，開獨立測試旅程，搜尋餐廳／景點，核對地址與圖釘、兩站交通查詢，再測試手機。MapLibre CDN/npm 及真實 Photon/OpenFreeMap/OSRM 在交付環境無網路，未完成實際連線驗收。
 
-## V1.5.3 記帳驗收
-- 不需設定 API Key 或新增 SQL。Frankfurter v2 公共 API 僅傳送幣別、日期，不傳送金額、帳號及旅程內容。
-- 驗證手機記帳視窗底部的儲存／取消固定、日期欄不重疊。
-- 選日期、幣別，確認顯示參考匯率與資料日期；未來日期使用最新參考值，非預測；已存匯率不自動改價。服務異常可手動輸入。
-- 日期改變時僅提供該日行程；舊有跨日關聯編輯時會解除，請確認再存。
-- 比例滑桿與指定金額分攤沿用既有整數分帳；指定金額總和必須等於台幣總額。
-- 記帳新增／編輯時選取一張圖片（雲端亦可選 PDF），儲存後確認照片與消費紀錄關聯，既有附件不受影響。雲端圖片若上傳成功但資料提交失敗，請到旅遊工具確認並整理未關聯原檔；不自動刪除。
-- 公共匯率非實時刷卡匯率；網路、正式 Storage 及 iOS Safari 仍須實機驗收。
+## V1.5.4 專項驗收
+- iPhone Safari 實機：旅途中日期列逐日切換，最後一天可見、不重疊，窄螢幕可橫向滑動；核對行程及各表單儲存。
+- 搜尋史努比、Snoopy Garden、스누피가든，核對候選地址和地圖；未知中文名查無結果可自動嘗試 Wikipedia 跨語言標題備援，短名稱可按搜尋。公共服務不保證覆蓋或可用性，不需 API Key。
+- 建立全員基本清單、切換兩位成員、分別勾選、重複建立確認不重複、雙裝置同步及 Viewer 不可修改。原資料與 schema 保留。
+- 無新 SQL／Secrets。原六份 migration checksum 必須一致。

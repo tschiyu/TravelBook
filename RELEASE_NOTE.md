@@ -1,14 +1,10 @@
-# TravelBook V1.5.3 — Expense Experience
+# TravelBook V1.5.4 — Multilingual Search & Member Preparation
 
-## Improvements
-- Fixed mobile editor overflow, native date input overlap and clipped save/cancel actions.
-- Added keyless Frankfurter v2 daily reference rates, historical date lookup, latest-rate reference for future dates, manual override and rate-date display. Existing saved rates remain unchanged.
-- Filtered related itinerary choices by expense date.
-- Added allocation sliders with live TWD share preview and exact-amount validation.
-- Added direct receipt/photo selection during expense creation and editing, using existing private media storage.
+- Added regional multilingual place-name aliases, including 史努比 / Snoopy Garden / 스누피가든, with bounded Photon lookups.
+- Added optional Wikipedia multilingual title fallback after an unsuccessful Chinese search (short queries require explicit search). Candidate coordinates still come from Photon.
+- Fixed overlapping travel-mode date labels with two-line horizontally scrollable tabs and active-date visibility.
+- Hardened responsive layout across major pages and retained the V1.5.3 expense form improvements.
+- Added individual member preparation lists, shared tasks, progress counts and reusable eight-item checklists. Existing tasks and completion are preserved.
+- Retained free, keyless services, safe Git synchronization, existing data schema and all six migrations. No new SQL or secrets.
 
-## Compatibility
-APP 1.5.3 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new migration, secret or paid API.
-
-## Known limitations
-Reference rates are not card settlement rates. Public API availability, iOS Safari and live Supabase Storage remain pending production verification.
+Live external services, production Supabase and iPhone Safari acceptance remain pending.

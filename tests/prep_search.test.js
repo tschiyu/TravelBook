@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),C=require('../core.js'),S=require('../sync.js');
+assert.deepEqual(C.placeSearchTerms('史努比','濟州市','韓國'),['Snoopy Garden','스누피가든','史努比']);
+assert.deepEqual(C.placeSearchTerms('史努比花園','','韓國'),['Snoopy Garden','스누피가든','史努比花園']);
+assert.deepEqual(C.placeSearchTerms('史努比','台灣','韓國'),['史努比']);
+assert.equal(C.placeSearchArea('濟州市','Snoopy Garden'),'Jeju-si');assert.equal(C.placeSearchArea('濟州市','스누피가든'),'제주시');
+assert.equal(C.placeSearchTerms('東京鐵塔','日本')[0],'Tokyo Tower');
+assert.deepEqual(C.wikiPlaceTerms({query:{pages:[{title:'not a place',langlinks:[{lang:'en',title:'Invalid'}]},{coordinates:[{lat:33,lon:126}],langlinks:[{lang:'ko',title:'테스트'},{lang:'en',title:'Test Garden'}]}]}},'KR'),['테스트','Test Garden']);
+const s=C.seed(),base=C.clone(s),ids=C.activeMembers(s).map(m=>m.id),before=s.tasks.length;
+const one=C.clone(s),two=C.clone(s);C.addMemberPrep(one,ids);C.addMemberPrep(two,ids);const simultaneous=S.merge(s,one,two);assert.equal(simultaneous.conflicts.length,0);assert.equal(simultaneous.data.tasks.length,before+ids.length*8);
+assert.equal(C.addMemberPrep(s,ids),ids.length*8);assert.equal(s.tasks.length,before+ids.length*8);assert.equal(C.addMemberPrep(s,ids),0);assert.deepEqual(s.tasks.slice(0,before),base.tasks);
+const a=s.tasks.find(t=>t.owner===ids[0]),b=s.tasks.find(t=>t.owner===ids[1]);const l=C.clone(s),r=C.clone(s);l.tasks.find(t=>t.id===a.id).done=true;r.tasks.find(t=>t.id===b.id).done=true;const merged=S.merge(s,l,r);assert.equal(merged.conflicts.length,0);assert.equal(C.prepProgress(merged.data,ids[0]).done,1);assert.equal(C.prepProgress(merged.data,ids[1]).done,1);C.validate(merged.data);
+assert.equal(C.prepProgress(s,ids[0]).done,0);assert.equal(C.prepProgress(C.copyTrip(merged.data,'copy'),ids[0]).done,0);assert.throws(()=>C.addMemberPrep(s,['unknown']));C.validate(s);console.log('PASS: aliases, region, wiki coordinate gating, per-member template idempotence, independent completion, merge, copy reset.');
