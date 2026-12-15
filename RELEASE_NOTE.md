@@ -1,29 +1,31 @@
-# TravelBook V0.5.0 — Architecture Optimization & Travel Tools
+# TravelBook V0.6.0 — UX Optimization & Multi-Trip Management
 
-| Release information | Value |
-|---|---|
-| APP Version | 0.5.0 |
-| DB API Version | 1 |
-| Data Schema Version | 1 |
-| Database migration required | YES — one-time API V1 baseline from V0.2–V0.4 |
-| Cloud config update required | NO — preserve existing cloud-config.js |
-| Existing data compatible | YES — schema 1 (JEJU 2027), backup first |
-| Manual Supabase SQL | NO after one-time automatic deploy setup; manual alternative available |
+## Release Information
+- APP Version: 0.6.0
+- DB API Version: 1
+- Data Schema Version: 2
+- Database Migration Required: YES (new schema-v2 migration)
+- Manual Supabase Operation: NO with existing gated deployment
+- Cloud Config Update Required: NO
+- Existing Data: Schema 1 read/upgrade supported; live validation pending
 
-## Architecture / Maintenance
-- Decoupled app version from DB API and data schema; compatible future app updates require no new SQL.
-- Added compatible optional field normalization and preservation of unknown JSON fields.
-- Added optional gated GitHub Actions deployment with transactional migration ledger and SHA-256 checksums; applies only pending migrations, fails closed on SQL errors.
-- Added Windows guided update script preserving cloud config and Git history.
-- Published only allowlisted site files in custom workflow. The ZIP deliberately includes cloud-config.example.js rather than cloud-config.js.
+## New Features
+- Added configurable trips (1–90 days, 1–100 travelers), country, cover link, navigation provider, destination coordinates and preferred currency.
+- Added new/duplicate/archive trip workflows and quick access to the cloud trip list.
+- Added dynamic adult/child members, family groups, deactivation and referenced-member deletion checks.
+- Added dynamic itinerary dates, touch grip reorder, SVG navigation and compact mobile layout.
+- Added multiple flight/transport, hotel and rental-car records.
+- Added 12 currencies, Google Maps links, destination weather and dynamic offline booklet.
+- Preserved previous expense, settlement, favorites, shopping, invitation, access and private storage features.
 
-## Travel tools
-- Added self-contained offline HTML booklet and browser print-to-PDF view.
-- Added on-demand Jeju forecast (Open-Meteo; up to 16 days, no fake long-term forecasts).
-- Added private Storage for photos, receipts and PDF documents, with trip-scoped permissions and 10 MB file limit.
-- Added requirement to remove private attachments before deleting a trip.
-- Preserved V0.4 travel, planner, expense, settlement and collaboration features.
+## Maintenance
+- Added schema 2 migration; preserved API V1 and all previous migration bytes.
+- Rejected legacy client RPC operations after schema upgrade.
+- Removed Git pager in update tool; added .gitattributes and deployment link.
+- Updated official GitHub Actions versions for Node 24-compatible workflows.
 
-## Limitations / Verification
-- Real Supabase migration, Storage RLS, GitHub workflow and mobile PWA verification require the user's deployment environment. No public bucket or offline cloud editing. JSON backup does not include attachments.
-- Fixed trip dates, eight members and flights remain. Future incompatible changes still need a DB migration. V0.2–V0.4 cloud clients must update after baseline.
+## Known Limitations
+- Cloud multi-trip; local mode maintains one active trip with explicit backup/replace.
+- Cover is a clickable HTTPS link, not a custom embedded image. Copy excludes reservations, expenses, shopping, repayments and attachments. Archive is a marker, not read-only.
+- No live currency rates, automatic route ETA, member/account binding or direct attachment-to-event links.
+- Real Supabase, Actions deployment, Windows and iPhone/Android validation remain pending. Chromium localhost blocked by environment policy. Server validation is not exhaustive.

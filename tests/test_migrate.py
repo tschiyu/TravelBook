@@ -3,8 +3,11 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('migrate',ROOT/'scripts/migrate.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class MigrationTest(unittest.TestCase):
     def test_baseline(self):
-        p=next((ROOT/'supabase/migrations').glob('*.sql'));s=m.migration_script(p)
+        p=ROOT/'supabase/migrations/20261215000100_api_v1.sql';s=m.migration_script(p)
         self.assertIn('pg_advisory_xact_lock',s);self.assertIn('checksum mismatch',s);self.assertIn('\\if :applied',s);self.assertIn('tb_file_access',s);self.assertIn('TB_FILES_REMAIN',s);self.assertTrue(s.strip().endswith('COMMIT;'));self.assertEqual(p.read_bytes(),(ROOT/'supabase/setup.sql').read_bytes())
+    def test_schema2(self):
+        p=ROOT/'supabase/migrations/20261215000200_schema_v2.sql';s=m.migration_script(p)
+        self.assertIn("'data_schema',2",s);self.assertIn("args->'schema'",s);self.assertIn('TB_CONFLICT',s);self.assertIn('TB_FILES_REMAIN',s);self.assertIn('not between 1 and 100',s);self.assertIn('JPY',s);self.assertIn('Already applied:',s);self.assertNotIn('drop table',s.lower())
     def test_reject_invalid(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'20261215000100_bad.sql';p.write_text('begin;\ncommit;\ncommit;');self.assertRaises(ValueError,m.migration_script,p)
