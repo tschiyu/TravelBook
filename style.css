@@ -48,3 +48,27 @@
 @media(max-width:760px){.event .loc-photo{width:106px;margin-left:8px}.loc-photo-actions button{min-height:36px}.daily-map .studio-canvas{max-height:280px}.event .record-more{margin-top:5px}}
 /* Desktop: put add-picture, DM and navigation actions on the same row when possible. */
 @media(min-width:900px){.event-body>.media-gallery:not(:has(.media-grid)),.event-body>.dm-entry,.event-body>.actions{display:inline-flex;vertical-align:middle;margin:5px 5px 5px 0;max-width:100%;flex-wrap:wrap}.event-body>.media-gallery:not(:has(.media-grid)) .media-actions{margin:0}.event-body>.record-more{margin-top:7px}.event .loc-photo{width:132px}}
+
+/* V1.2.2: progressive disclosure; only editor body scrolls. */
+#dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:hidden}
+#editor{display:flex;flex-direction:column;max-height:calc(100dvh - 26px);padding:0;min-height:0}
+#editor .dialog-head{margin:0;padding:13px 18px;border-bottom:1px solid var(--line);flex:none}
+#editor .dialog-head h2{margin:0;font-size:19px}
+#fields{padding:14px 18px 6px;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+#editor .dialog-foot{padding:11px 18px;margin:0;border-top:1px solid var(--line);flex:none;background:var(--white)}
+#editor .dialog-foot .primary{min-width:110px}
+#editor #form-error{margin:0;padding:0 18px;color:#a6382e;max-height:85px;overflow:auto;flex:none}
+#editor #form-error:not(:empty){padding-block:6px}
+#editor .field{margin:0 0 11px;min-width:0;gap:4px}
+#editor .form-grid{margin-top:0;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#editor textarea{min-height:64px;resize:vertical}
+#editor .form-section,.settings-extra{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff}
+#editor .form-section>summary,.settings-extra>summary{padding:11px 12px;font-weight:650;cursor:pointer;color:var(--green);list-style-position:inside}
+#editor .form-section-body{padding:4px 12px 6px}
+#editor .allocation-compact{margin:8px 0}
+#editor #allocation-summary{margin:2px 0;color:var(--green);font-weight:650}
+#editor #allocation-preview{margin:4px 0;max-height:100px;overflow:auto}
+.settings-extra>p,.settings-extra>small,.settings-extra>.actions,.settings-extra>.checkline,.settings-extra>button{margin-inline:12px}
+.settings-extra>.checkline:last-child{margin-bottom:8px}
+@media(max-width:760px){#dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px)}#editor{max-height:calc(100dvh - 18px)}#fields{padding:12px 13px 5px}#editor .dialog-head,#editor .dialog-foot{padding:10px 13px}#editor .dialog-foot .primary{flex:1}#editor .form-grid{gap:8px}#editor input[type=date],#editor input[type=time]{min-width:0;max-width:100%}}
+@media(max-width:350px){#editor .form-grid{grid-template-columns:1fr}}
