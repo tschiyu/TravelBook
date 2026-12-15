@@ -22,7 +22,7 @@ async function worker(){
  async function life(n){let p;events[n]({waitUntil:x=>p=x});await p}
  await life('install');assert.ok(added.every(r=>r.cache==='reload'));assert.ok(added.some(r=>r.url.endsWith('media.js')));await life('activate');assert.deepEqual(deleted,[prefix+'0.10.0',prefix+'1.0.0',prefix+'1.1.0',prefix+'1.1.1',prefix+'1.1.2',prefix+'1.1.3',prefix+'1.1.4',prefix+'1.2.0',prefix+'1.2.1',prefix+'1.2.2',prefix+'1.3.0',prefix+'1.3.1',prefix+'1.3.2',prefix+'1.3.3',prefix+'1.4.0',prefix+'1.4.1']);assert.ok(claimed);
  function request(url,mode='cors'){let p;events.fetch({request:{method:'GET',url,mode},respondWith:v=>p=v});return p;}
- assert.ok(await request(scope+'core.js'));assert.equal(request('https://demo.supabase.co/rest/v1/x'),undefined);assert.equal(request(scope+'unknown-private.json'),undefined);assert.equal(request(scope+'public-config.js'),undefined);assert.equal(request('https://example.test/Other/core.js'),undefined);assert.ok(await request(scope,'navigate'));assert.ok(opened.every(k=>k===prefix+'1.5.1'));
+ assert.ok(await request(scope+'core.js'));assert.equal(request('https://demo.supabase.co/rest/v1/x'),undefined);assert.equal(request(scope+'unknown-private.json'),undefined);assert.equal(request(scope+'public-config.js'),undefined);assert.equal(request('https://example.test/Other/core.js'),undefined);assert.ok(await request(scope,'navigate'));assert.ok(opened.every(k=>k===prefix+'1.5.3'));
  console.log('PASS: fresh app shell, scope isolation, no external/private request caching.');
 }
 (async()=>{await auth();await worker()})().catch(e=>{console.error(e);process.exitCode=1});

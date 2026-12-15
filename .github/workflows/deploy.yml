@@ -28,6 +28,7 @@ jobs:
         run: |
           for test in quickplanner core finance planner render cloud tools multitrip assistant sync media currency release roadbook route_online booklet mapstudio illustrated location_dm; do node "tests/$test.test.js" || exit 1; done
           node tests/v121.test.js
+          node tests/photon.test.js
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare static site (allowlist only)
         run: |
@@ -37,6 +38,14 @@ jobs:
           test -f cloud-config.js
           node scripts/check-config.js
           cp cloud-config.js _site/
+          # Bundle a pinned open-source browser engine with the site, not a runtime CDN script.
+          mkdir -p _site/vendor
+          TMP_MAP=$(mktemp -d)
+          npm pack maplibre-gl@5.24.2 --ignore-scripts --pack-destination "$TMP_MAP"
+          tar -xzf "$TMP_MAP/maplibre-gl-5.24.2.tgz" -C "$TMP_MAP"
+          cp "$TMP_MAP/package/dist/maplibre-gl.js" "$TMP_MAP/package/dist/maplibre-gl.css" _site/vendor/
+          cp "$TMP_MAP/package/LICENSE.txt" _site/vendor/MAPLIBRE-LICENSE.txt || cp "$TMP_MAP/package/LICENSE" _site/vendor/MAPLIBRE-LICENSE.txt
+          rm -rf "$TMP_MAP"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

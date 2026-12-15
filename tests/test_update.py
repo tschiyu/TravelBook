@@ -52,7 +52,7 @@ class SyncIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(u.UpdateError,'not newer'):self.invoke(iter(['1','y']))
         self.assertFalse((self.b/'app.js').exists());self.assertIn('99.0.0',(self.b/'core.js').read_text(encoding='utf-8'))
     def test_same_version_stops(self):
-        self.commit(self.a,'core.js',"const VERSION='1.5.1';\n",push=True)
+        self.commit(self.a,'core.js',f"const VERSION='{u.VERSION}';\n",push=True)
         with self.assertRaisesRegex(u.UpdateError,'not newer'):self.invoke(iter(['1','y']))
     def test_release_after_sync_preserves_custom_and_config(self):
         self.commit(self.a,push=True)
@@ -84,7 +84,7 @@ class SyncIntegrationTest(unittest.TestCase):
         with patch.object(u.Repository,'git',intercept):
             with self.assertRaises(subprocess.CalledProcessError):self.invoke(iter(['1','y','y','y','y','y']))
         self.assertNotEqual(self.git(self.b,'rev-parse','HEAD'),self.git(self.remote,'rev-parse','main'))
-        self.assertIn('1.5.1',(self.b/'core.js').read_text(encoding='utf-8'));self.assertIn('1.1.3',(self.a/'core.js').read_text(encoding='utf-8'))
+        self.assertIn(u.VERSION,(self.b/'core.js').read_text(encoding='utf-8'));self.assertIn('1.1.3',(self.a/'core.js').read_text(encoding='utf-8'))
         self.assertEqual(self.git(self.a,'rev-parse','HEAD'),self.git(self.remote,'rev-parse','main'))
     def test_cp950_default_full_release(self):
         # Simulate the Windows text-mode subprocess default; actual Git outputs UTF-8.

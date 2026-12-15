@@ -1,10 +1,14 @@
-# TravelBook V1.5.1 — Clean Maps & Real Itinerary Demo
+# TravelBook V1.5.3 — Expense Experience
 
-- Removed the duplicate RoadMap panel, illustrated maps, and coordinate-only fallback views from itinerary, map studio and booklet.
-- Removed straight-line distance/time estimates and straight-line route ordering suggestions. Keep manual values and validated online OSRM road results; unknown segments remain pending.
-- Retained online OpenStreetMap tiles, numbered markers, map search and navigation, and existing route data for backward compatibility. Tile errors hide markers instead of showing a blank coordinate map.
-- Added a five-day Jeju demo adapted from a published itinerary: 30 stops, accommodation, transport, example expense and shopping records. Sample schedules, costs and bookings are fictional.
-- Existing local/cloud data is not overwritten. New empty local installations use the demo; manual reset remains explicitly confirmed.
-- APP 1.5.1 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new SQL, no paid API or cloud configuration change.
+## Improvements
+- Fixed mobile editor overflow, native date input overlap and clipped save/cancel actions.
+- Added keyless Frankfurter v2 daily reference rates, historical date lookup, latest-rate reference for future dates, manual override and rate-date display. Existing saved rates remain unchanged.
+- Filtered related itinerary choices by expense date.
+- Added allocation sliders with live TWD share preview and exact-amount validation.
+- Added direct receipt/photo selection during expense creation and editing, using existing private media storage.
 
-Validation: 20 JavaScript suites, 26 Python tests, focused Chromium tests at 320/390/1280 px. Production Supabase, live map/route APIs and native mobile PWA are not verified.
+## Compatibility
+APP 1.5.3 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new migration, secret or paid API.
+
+## Known limitations
+Reference rates are not card settlement rates. Public API availability, iOS Safari and live Supabase Storage remain pending production verification.

@@ -1,11 +1,20 @@
-# V1.5.1 Test Report
+# TravelBook V1.5.3 Test Report
 
-Base: V1.5.0. Existing JSON fields (including coordinates used for real maps, road fingerprints, and weather) and all six canonical migrations are preserved. No data migration. Legacy `seed()` is retained as a regression fixture; the new default is `demoSeed()`.
+Baseline: V1.5.2. Tested in the local Linux build environment, not the production deployment.
 
-- 20 JavaScript suites (excluding live cloud test): PASS, including demo, backward-compatible stored trips, removal of offline coordinate estimates, removal of graphical maps from booklet, existing accounting, synchronization, media, routing and permissions simulations.
-- Python unit/integration: 26 tests PASS, with local mock Git remote, not Windows or live GitHub.
-- Focused inline Chromium `tests/demo_browser.py`: PASS at 390, 320 and 1280 px, default demo, absence of RoadMap/coordinate views, actual map consent and pins, map zoom, simulated offline and tile failure, mocked OSRM results. The browser test embeds actual source with synthetic in-memory storage and mocked tiles/OSRM. The broader `release_browser.py` was adjusted but not fully rerun in this release.
-- Real Supabase, live external maps/routes, GitHub Actions and iOS/Android PWA: pending. No actual cloud data was modified.
-- Demo: published itinerary is a source for attractions and geographic grouping; all dates, times, financial values, purchase items and bookings are fictional. Coordinates are landmark points where sourced, not verified entrances or road navigation points. Unknown location and actual road data remain blank. No third-party photographs are copied.
+| Test | Result |
+|---|---|
+| 21 JavaScript regression suites (excludes live Supabase test) | PASS |
+| 26 Python migration/updater tests | PASS |
+| Actual inline Chromium, 320 / 390 / 1280 px | PASS |
+| 13 other editor types, footer bounds, field horizontal bounds | PASS |
+| 12 main pages, document horizontal bounds | PASS |
+| FX automatic latest/historical, future date label, TWD=1, request cache, manual override, failure fallback (mock service) | PASS |
+| Same-day expense/event options and clearing on date change | PASS |
+| Weight and amount sliders, exact-sum validation, integer total conservation | PASS |
+| Create expense + PNG receipt in one save, saved rate remains on re-edit (simulated local storage, actual Canvas encoding) | PASS |
+| Six canonical SQL migrations byte-identical to V1.5.2 | PASS |
+| Real Frankfurter endpoint | NOT RUN: DNS resolution unavailable in test environment |
+| Real iOS Safari/PWA, Android and live Supabase Storage | Pending production acceptance |
 
-Source: https://mkadventures.tw/article/325545 (five-day itinerary, 2026-05-19). Landmark points: https://mapcarta.com/N538148519 ; https://en.wikipedia.org/wiki/Iho_Tewoo_Beach ; https://mapcarta.com/W370361739 ; https://en.wikipedia.org/wiki/Sanbangsan ; https://en.wikipedia.org/wiki/Songaksan_(Jeju) ; https://en.wikipedia.org/wiki/Jeongbang_Waterfall ; https://en.wikipedia.org/wiki/Oedolgae ; https://en.wikipedia.org/wiki/Seongsan_Ilchulbong ; https://en.wikipedia.org/wiki/Udo_(Jeju_Province) ; https://mapcarta.com/W335845433 ; https://en.wikipedia.org/wiki/Kimnyoung_Maze_Park ; https://mapcarta.com/W372147153 .
+Reproduce: `python tests/expense_browser.py` (requires Playwright, Chromium, Pillow); `python -m unittest discover -s tests -p 'test_*.py'`; run each `tests/*.test.js` except `cloud_live.test.js`, which needs a disposable live project. Screenshots contain synthetic rates and example receipts, not real exchange quotes. Cloud upload uses the existing private Storage policy; no new schema or paid service. The UI changes were tested in Chromium, not WebKit. The saved monetary rate remains the authoritative rate for accounting. An uploaded cloud file may remain unlinked if the subsequent trip commit fails; the app reports this and does not automatically delete the object.
