@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const C=require('../core');
+const root=path.resolve(__dirname,'..');const read=n=>fs.readFileSync(path.join(root,n),'utf8');
+function authContext(hash='',search=''){
+ const map=new Map(),calls=[],loc={hash,search,pathname:'/TravelBook/'},history={replaceState(){loc.hash='';loc.search='';}};
+ const ctx=vm.createContext({TRAVELBOOK_CLOUD:{url:'https://demo.supabase.co',key:'sb_publishable_test'},location:loc,history,URLSearchParams,sessionStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},atob,AbortSignal,AbortController,setTimeout,clearTimeout,Date,fetch:async(url,opt)=>{calls.push({url,opt});let body=opt.body?JSON.parse(opt.body):null;let result={};if(url.includes('grant_type=password')){if(body.password==='wrong')return {ok:false,status:400,json:async()=>({message:'Invalid login'})};result={access_token:'at',refresh_token:'rt',expires_in:3600,user:{id:'u1',email:body.email}}}return {ok:true,status:200,json:async()=>result}}});
+ vm.runInContext(read('cloud.js'),ctx);return {api:ctx.TBCloud,map,calls,loc};
+}
+(async()=>{
+ const a=authContext();await a.api.resetEmail('test@example.test','https://example.test/TravelBook/?tb_recovery=1');assert.match(a.calls[0].url,/auth\/v1\/recover\?redirect_to=/);assert.equal(JSON.parse(a.calls[0].opt.body).email,'test@example.test');await a.api.login('test@example.test','old');await assert.rejects(a.api.changePassword('wrong','newpass123'),/Invalid login/);assert.equal(a.api.user().id,'u1');await assert.rejects(a.api.changePassword('old','short'),/8/);await a.api.changePassword('old','newpass123');assert.equal(a.api.user(),null);assert.ok(a.calls.some(x=>x.url.endsWith('/auth/v1/user')&&x.opt.method==='PUT'));assert.ok(a.calls.some(x=>x.url.includes('scope=global')));
+ const b=authContext('#access_token=recovery-token&refresh_token=never-store&type=recovery','?tb_recovery=1');assert.equal(b.api.recoveryState(),'ready');assert.equal(b.loc.hash,'');assert.equal(b.api.user(),null);assert.equal(b.map.size,0);await assert.rejects(b.api.rpc('list'),/請先登入/);await b.api.finishRecovery('newpass123');assert.equal(b.api.recoveryState(),'');assert.equal(b.api.user(),null);assert.equal(b.map.size,0);assert.ok(b.calls.some(x=>x.opt.method==='GET'&&x.opt.headers.Authorization==='Bearer recovery-token'));assert.ok(b.calls.some(x=>x.opt.method==='PUT'&&JSON.parse(x.opt.body).password==='newpass123'));
+ const bad=authContext('#error=access_denied','?tb_recovery=1');assert.equal(bad.api.recoveryState(),'error');await assert.rejects(bad.api.finishRecovery('newpass123'),/無效/);bad.api.cancelRecovery();assert.equal(bad.api.recoveryState(),'');
+ console.log('PASS: recovery redirect, isolated token, reset email, old-password reauthentication, global sign-out (mocked Auth)');
+ const s=C.seed();s.shopping.push({id:'new',title:'test',event:s.events[0].id,owner:'',recipient:'',note:'',status:'待比價',currency:'KRW',qty:1,price:0,audience:'成人',sourceUrl:'https://example.com/catalog'});C.validate(s);s.shopping[0].sourceUrl='javascript:alert(1)';assert.throws(()=>C.validate(s),/來源/);
+ assert.ok(read('planner.js').includes('<div class="loc-photo"'));assert.ok(!read('planner.js').includes('<aside class="loc-photo"'));assert.ok(read('planner.js').includes('dailyActualMap(r.stops)'));
+ for(const file of ['planner.js','cloud.js','app.js','index.html','sw.js','.github/workflows/deploy.yml']) assert.doesNotMatch(read(file),/maps\.googleapis\.com|importLibrary|researchDM|TB_GOOGLE_BROWSER_KEY|public-config\.js|functions\/v1\/travelbook-dm|api\.openai\.com/);
+ for(const file of ['public-config.js','scripts/public-config.js','supabase/functions/travelbook-dm/index.ts'])assert.ok(!fs.existsSync(path.join(root,file)));
+ assert.match(read('supabase/migrations/20261215000600_disable_paid_dm.sql'),/TB_DM_DISABLED/);
+ console.log('PASS: no paid API runtime/deploy integration; historic research RPC retired; URL guard and daily map retained');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -27,6 +27,7 @@ jobs:
       - name: Regression tests
         run: |
           for test in core finance planner render cloud tools multitrip assistant sync media currency release roadbook route_online booklet mapstudio illustrated location_dm; do node "tests/$test.test.js" || exit 1; done
+          node tests/v121.test.js
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare static site (allowlist only)
         run: |

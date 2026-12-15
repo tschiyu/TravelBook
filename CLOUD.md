@@ -1,6 +1,6 @@
 # TravelBook｜雲端設定及驗收
 
-適用 V1.1.4；使用者教學見 [README](README.md)，更新見 [DEPLOYMENT](DEPLOYMENT.md)。
+適用 V1.2.1；使用者教學見 [README](README.md)，更新見 [DEPLOYMENT](DEPLOYMENT.md)。
 
 ## 首次設定（既有自動部署者跳過）
 
@@ -50,7 +50,7 @@ V1.0 沒有新增 SQL。四份正式 SQL 保留在 `supabase/migrations/`，歷�
 
 ## 部署驗收（使用獨立測試旅程）
 
-1. 四份 SQL 自動完成、重跑均 Already applied；V0.8 及以前客戶端不支援 Media 1，V0.9／V0.10／V1.0 使用相同協定。
+1. 六份 SQL 自動完成、重跑均 Already applied；V0.8 及以前客戶端不支援 Media 1，V0.9／V0.10／V1.0 使用相同協定。
 2. 兩台裝置開啟同一旅程：修改不同景點，均應保留；修改同一欄應拒絕第二筆並保留草稿；同一筆帳務衝突不可合併。
 3. 管理者載入歷史，核對帳號與時間、下載及還原。Editor/Viewer 嘗試呼叫歷史 RPC 應拒絕。
 4. 使用含私人附件的測試旅程移入回收筒；家人不可開啟、原有附件不可讀取、舊邀請不可接受。還原後確認權限和附件恢復。
@@ -75,12 +75,10 @@ V1.0 無新增 SQL；正式 Supabase 權限及多人操作仍需實測，不得�
 
 未新增 SQL 或修改歷史 Migration。前端新增登入刷新競態保護、舊瀏覽器逾時控制備援及本機多分頁版本檢查；雲端仍使用相同的權限、Revision 與 15 秒輪詢。衝突草稿僅保存在當頁記憶體，應在切換／登出／更新之前下載。PWA 快取以安裝 scope 隔離，只攔截指定靜態檔案及首頁導覽；不快取雲端 API。舊版未分 scope 的快取不主動刪除，以免影響其他安裝。
 
-## V1.1.4 相容性
+## V1.2.1 相容性
 
 路線的 `travelMode`、`distance` 為選填行程 JSON 欄位，前端驗證，沒有新增資料表或 Migration。旅客刪除重用現有 Revision 儲存與帳務／成員參照驗證；刪除遇到雲端版本衝突時新版拒絕自動合併。所有編輯者建議更新，舊版相同協定仍可寫入。已付款承接及個人資料清理為前端操作，並非獨立伺服器刪除 API。
 
 ## 本次升級注意事項
 
-維持 DB API 1、Schema 2、Sync 1、Media 1；四份既有 Migration 不變。若從 V1.0.1 升級，不必執行新 SQL。道路結果為可選 JSON 欄位，舊前端可能忽略或整份匯入時覆蓋，建議全員更新。定位服務 URL 僅保存在裝置，不能包含金鑰，查詢不傳送帳務或成員資料。
-
-V1.1.4：購物 DM、景點來源及主要私人照片為 Schema 2 可選欄位，沿用原有成員權限及私人 Storage。沒有新的 Migration；舊版共同編輯者建議更新。Google 照片不儲存於 Supabase。
+維持 DB API 1、Schema 2、Sync 1、Media 1；前五份正式 Migration 完全不變。新增 `20261215000600_disable_paid_dm.sql` 停用原有付費商品研究 RPC 並撤銷執行權限，不改動旅程、會員、附件、帳務及歷史資料。即使舊 Edge Function 仍在線上，它也無法通過研究額度 RPC。若曾部署，請另外依 DEPLOYMENT.md 刪除專屬 Function、撤銷 API Key。密碼重設、私人照片及商品 DM 均保留；Google 照片改為外部搜尋，不需要 API 金鑰。Supabase 免費方案仍受儲存、流量、Auth 寄信等額度限制。

@@ -17,7 +17,7 @@ class SyncIntegrationTest(unittest.TestCase):
         base=pathlib.Path(self.temp.name);self.remote=base/'remote.git';self.a=base/'a';self.b=base/'b'
         self.remote.mkdir();self.git(self.remote,'init','--bare','--initial-branch=main')
         self.a.mkdir();self.git(self.a,'init','--initial-branch=main');self.identity(self.a)
-        (self.a/'core.js').write_text("const VERSION='1.1.3';\n// 濟州島 ₩ € 🇰🇷\n",encoding='utf-8');(self.a/'cloud-config.js').write_text('existing config\n');(self.a/'CLOUD_V0.2.md').write_text('legacy\n');(self.a/'custom.md').write_text('keep\n')
+        (self.a/'core.js').write_text("const VERSION='1.1.3';\n// 濟州島 ₩ € 🇰🇷\n",encoding='utf-8');(self.a/'cloud-config.js').write_text('existing config\n');(self.a/'CLOUD_V0.2.md').write_text('legacy\n');(self.a/'custom.md').write_text('keep\n');(self.a/'public-config.js').write_text('old key placeholder\n');(self.a/'scripts').mkdir();(self.a/'scripts/public-config.js').write_text('old generator\n')
         self.git(self.a,'add','.');self.git(self.a,'commit','-m','baseline');self.git(self.a,'remote','add','origin',str(self.remote));self.git(self.a,'push','-u','origin','main')
         self.git(base,'clone',str(self.remote),str(self.b));self.identity(self.b)
     def identity(self,path):
@@ -48,17 +48,17 @@ class SyncIntegrationTest(unittest.TestCase):
         self.commit(self.b,'local.txt');self.commit(self.a,push=True)
         with self.assertRaisesRegex(u.UpdateError,'ahead of or diverged'):self.invoke(iter(['y']),sync_only=True)
     def test_stale_zip_stops_after_sync(self):
-        self.commit(self.a,'core.js',"const VERSION='1.1.5';\n",push=True)
+        self.commit(self.a,'core.js',"const VERSION='1.2.2';\n",push=True)
         with self.assertRaisesRegex(u.UpdateError,'not newer'):self.invoke(iter(['1','y']))
-        self.assertFalse((self.b/'app.js').exists());self.assertIn('1.1.5',(self.b/'core.js').read_text(encoding='utf-8'))
+        self.assertFalse((self.b/'app.js').exists());self.assertIn('1.2.2',(self.b/'core.js').read_text(encoding='utf-8'))
     def test_same_version_stops(self):
-        self.commit(self.a,'core.js',"const VERSION='1.1.4';\n",push=True)
+        self.commit(self.a,'core.js',"const VERSION='1.2.1';\n",push=True)
         with self.assertRaisesRegex(u.UpdateError,'not newer'):self.invoke(iter(['1','y']))
     def test_release_after_sync_preserves_custom_and_config(self):
         self.commit(self.a,push=True)
         self.assertEqual(self.invoke(iter(['1','y','y','y','y','y'])),0)
         self.assertEqual(self.git(self.b,'rev-parse','HEAD'),self.git(self.remote,'rev-parse','main'))
-        self.assertEqual((self.b/'cloud-config.js').read_text(),'existing config\n');self.assertTrue((self.b/'custom.md').exists());self.assertTrue((self.b/'extra.txt').exists());self.assertFalse((self.b/'CLOUD_V0.2.md').exists());self.assertFalse(self.git(self.b,'status','--porcelain'))
+        self.assertEqual((self.b/'cloud-config.js').read_text(),'existing config\n');self.assertTrue((self.b/'custom.md').exists());self.assertTrue((self.b/'extra.txt').exists());self.assertFalse((self.b/'CLOUD_V0.2.md').exists());self.assertFalse((self.b/'public-config.js').exists());self.assertFalse((self.b/'scripts/public-config.js').exists());self.assertFalse(self.git(self.b,'status','--porcelain'))
     def test_concurrent_remote_update_stops_before_commit(self):
         before=self.git(self.b,'rev-parse','HEAD')
         def callback(prompt):
@@ -84,7 +84,7 @@ class SyncIntegrationTest(unittest.TestCase):
         with patch.object(u.Repository,'git',intercept):
             with self.assertRaises(subprocess.CalledProcessError):self.invoke(iter(['1','y','y','y','y','y']))
         self.assertNotEqual(self.git(self.b,'rev-parse','HEAD'),self.git(self.remote,'rev-parse','main'))
-        self.assertIn('1.1.4',(self.b/'core.js').read_text(encoding='utf-8'));self.assertIn('1.1.3',(self.a/'core.js').read_text(encoding='utf-8'))
+        self.assertIn('1.2.1',(self.b/'core.js').read_text(encoding='utf-8'));self.assertIn('1.1.3',(self.a/'core.js').read_text(encoding='utf-8'))
         self.assertEqual(self.git(self.a,'rev-parse','HEAD'),self.git(self.remote,'rev-parse','main'))
     def test_cp950_default_full_release(self):
         # Simulate the Windows text-mode subprocess default; actual Git outputs UTF-8.

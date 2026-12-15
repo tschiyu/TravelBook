@@ -17,12 +17,12 @@ async function auth(){
 }
 async function worker(){
  const events={},scope='https://example.test/TravelBook/',prefix='travelbook:'+scope+':',deleted=[],opened=[];let claimed=false,added=[];const cache={addAll:async a=>{added=a},add:async()=>{},match:async r=>({url:String(r.url||r)})};
- const c={URL,Request,Set,self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:async()=>{claimed=true}},addEventListener:(n,f)=>events[n]=f,skipWaiting:async()=>{}},caches:{open:async k=>{opened.push(k);return cache},keys:async()=>[prefix+'0.10.0',prefix+'1.0.0',prefix+'1.1.0',prefix+'1.1.1',prefix+'1.1.2',prefix+'1.1.3',prefix+'1.1.4','travelbook:https://example.test/Other/:1.0.1','travelbook-v0.10.0'],delete:async k=>deleted.push(k)},fetch:async()=>{throw Error('unexpected network')}};
+ const c={URL,Request,Set,self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:async()=>{claimed=true}},addEventListener:(n,f)=>events[n]=f,skipWaiting:async()=>{}},caches:{open:async k=>{opened.push(k);return cache},keys:async()=>[prefix+'0.10.0',prefix+'1.0.0',prefix+'1.1.0',prefix+'1.1.1',prefix+'1.1.2',prefix+'1.1.3',prefix+'1.1.4',prefix+'1.2.0',prefix+'1.2.1','travelbook:https://example.test/Other/:1.0.1','travelbook-v0.10.0'],delete:async k=>deleted.push(k)},fetch:async()=>{throw Error('unexpected network')}};
  vm.createContext(c);vm.runInContext(read('sw.js'),c);
  async function life(n){let p;events[n]({waitUntil:x=>p=x});await p}
- await life('install');assert.ok(added.every(r=>r.cache==='reload'));assert.ok(added.some(r=>r.url.endsWith('media.js')));await life('activate');assert.deepEqual(deleted,[prefix+'0.10.0',prefix+'1.0.0',prefix+'1.1.0',prefix+'1.1.1',prefix+'1.1.2',prefix+'1.1.3']);assert.ok(claimed);
+ await life('install');assert.ok(added.every(r=>r.cache==='reload'));assert.ok(added.some(r=>r.url.endsWith('media.js')));await life('activate');assert.deepEqual(deleted,[prefix+'0.10.0',prefix+'1.0.0',prefix+'1.1.0',prefix+'1.1.1',prefix+'1.1.2',prefix+'1.1.3',prefix+'1.1.4',prefix+'1.2.0']);assert.ok(claimed);
  function request(url,mode='cors'){let p;events.fetch({request:{method:'GET',url,mode},respondWith:v=>p=v});return p;}
- assert.ok(await request(scope+'core.js'));assert.equal(request('https://demo.supabase.co/rest/v1/x'),undefined);assert.equal(request(scope+'unknown-private.json'),undefined);assert.equal(request('https://example.test/Other/core.js'),undefined);assert.ok(await request(scope,'navigate'));assert.ok(opened.every(k=>k===prefix+'1.1.4'));
+ assert.ok(await request(scope+'core.js'));assert.equal(request('https://demo.supabase.co/rest/v1/x'),undefined);assert.equal(request(scope+'unknown-private.json'),undefined);assert.equal(request(scope+'public-config.js'),undefined);assert.equal(request('https://example.test/Other/core.js'),undefined);assert.ok(await request(scope,'navigate'));assert.ok(opened.every(k=>k===prefix+'1.2.1'));
  console.log('PASS: fresh app shell, scope isolation, no external/private request caching.');
 }
 (async()=>{await auth();await worker()})().catch(e=>{console.error(e);process.exitCode=1});

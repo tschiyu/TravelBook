@@ -6,20 +6,22 @@
 
 1. 暫停家庭成員修改旅程，匯出各重要旅程 JSON，私人附件另行下載。保留既有 `cloud-config.js`，不要上傳備份至 GitHub。
 2. 安裝 Git 與 Python 3（Windows 可使用 `py -3 --version`、`git --version` 確認）。從版本 ZIP 解壓到**新資料夾**，不要覆蓋 Git 工作目錄。
-3. 雙擊 `update.bat`，預設 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，選擇 1（同步＋進版），確認 origin URL，再依提示同步、檢查、覆蓋、Commit、Push。工具只複製發布清單，並列出已知淘汰檔案，詢問是否使用 git rm 清理；請輸入 y 以清除舊文件及重複 SQL。保留 cloud-config.js、.git、四份正式 Migration 與自訂檔案；不強制推送、不執行 git clean。
+3. 雙擊 `update.bat`，預設 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，選擇 1（同步＋進版），確認 origin URL，再依提示同步、檢查、覆蓋、Commit、Push。工具只複製發布清單，並列出已知淘汰檔案，詢問是否使用 git rm 清理；請輸入 y 以清除舊文件及重複 SQL。保留 cloud-config.js、.git、既有正式 Migration 與自訂檔案；不強制推送、不執行 git clean。
 4. 開啟 https://github.com/tschiyu/TravelBook/actions ，確認 `TravelBook gated deployment` 的 build 及 deploy 都成功，並展開 build → Apply pending database migrations。
-5. 從已完成 V0.9／V0.10 的環境升級預期顯示（本版無新增 SQL）：
+5. 從已完成 V1.1.4 的環境升級預期顯示（保留舊 DM 額度 Migration 並停用付費入口）：
 
 ```
 Already applied: 20261215000100_api_v1.sql
 Already applied: 20261215000200_schema_v2.sql
 Already applied: 20261215000300_sync_v1.sql
 Already applied: 20261215000400_media_v1.sql
+Applied: 20261215000500_dm_quota.sql
+Applied: 20261215000600_disable_paid_dm.sql
 ```
 
-若已部署 V0.9，四份均應為 `Already applied`。從 V0.5 直接升級則後續三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
+若已部署 V1.2.0，前五份均應為 `Already applied`；第六份第一次會執行，之後跳過。若自 V1.1.4 升級，第五、六份依序執行。從 V0.5 直接升級則後續 Migration 會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.1.4、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.2.1、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -33,7 +35,7 @@ Already applied: 20261215000400_media_v1.sql
 1. 建立 GitHub Repository，包含完整專案（含隱藏目錄 `.github`）。
 2. 建立 Supabase Project，從 `cloud-config.example.js` 複製 `cloud-config.js`，填入 Project URL 與 publishable／anon key；**不可放入 DB 密碼、secret key、service_role**。
 3. 依 [CLOUD.md](CLOUD.md) 設定 Auth、已驗證 Email、必要的自訂 SMTP、GitHub Actions Secret `SUPABASE_DB_URL`（Session pooler，5432，TLS）、Variable `TB_AUTO_DEPLOY=true`、Pages Source = GitHub Actions。使用自己的網址取代教學範例。
-4. 推送 main。自動模式會依序執行 `supabase/migrations/` 四份 SQL，不需要手動執行 SQL。舊版重複 setup.sql 已移除。
+4. 推送 main。自動模式會依序執行 `supabase/migrations/` 六份 SQL，不需要手動執行 SQL。舊版重複 setup.sql 已移除。
 5. 確認 build、deploy，建立測試帳號及旅程並驗收。Supabase 預設寄信服務有限制；可由管理者在 Auth Users 中建立並核對 Email 的帳號，或自行設定 SMTP。
 
 ## 排查
@@ -57,7 +59,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V1.1.4 驗收
+## V1.2.1 驗收
 
 - `python tests/release_browser.py` 可執行內嵌 Chromium UI 測試（需 Playwright、Pillow 與 Chromium，可用 CHROMIUM 指定執行檔）。這不是正式網站、PWA 或資料庫測試。
 - 正式部署後，用獨立測試旅程確認 iPhone/Android 安裝、離線小冊、兩台裝置共同修改、圖片及收據權限。
@@ -69,18 +71,28 @@ python -m unittest discover -s tests -p 'test_*.py'
 - 在測試旅程填兩個座標、手動距離與交通時間，核對 RoadMap 和小冊。未定位不得顯示假估算。
 - 測試刪除無帳務旅客、待確認均分重算、已付款費用承接；確認支出總額不變。不要在正式旅程測試刪除。
 - 下載離線 HTML，核對每天、空白日、交通住宿與列印版。
-- 本版無新增 SQL；使用原自動部署。請所有編輯者更新，舊版仍可使用相同 API，無法在伺服器強制阻止舊版客戶端。
+- 本版新增停用舊付費入口的 SQL；使用原自動部署。請所有編輯者更新，舊版仍可使用相同 API，無法在伺服器強制阻止舊版客戶端。
 
 ## 本次升級注意事項
 
-維持 DB API 1、Schema 2、Sync 1、Media 1；四份既有 Migration 不變。若從 V1.0.1 升級，不必執行新 SQL。道路結果為可選 JSON 欄位，舊前端可能忽略或整份匯入時覆蓋，建議全員更新。定位服務 URL 僅保存在裝置，不能包含金鑰，查詢不傳送帳務或成員資料。
+維持 DB API 1、Schema 2、Sync 1、Media 1。前五份正式 Migration 原樣保留；新增 `20261215000600_disable_paid_dm.sql` 使舊研究 RPC 一律拒絕並撤銷執行權限，避免舊 Edge Function 觸發付費 API。沒有刪除任何旅程或附件。由既有 Actions 自動套用，不需手動 SQL。
 
-## 選用 Google 景點照片
+## 移除舊付費服務（僅先前設定過才需要）
 
-預設關閉，不需新增 Supabase SQL。若要全團共用已受限的瀏覽器金鑰，可在現有 cloud-config.js 加入 `window.TRAVELBOOK_GOOGLE_PHOTOS = {key: 'YOUR_RESTRICTED_BROWSER_KEY'};`（保留原 Supabase 設定），或個別裝置於設定頁輸入。每個瀏覽器仍需同意啟用。Google Cloud 啟用 Maps JavaScript API、Places API (New) 及計費；將金鑰限制為網站來源 `https://tschiyu.github.io/*`（或自己的實際部署來源）與必要 API，設定配額／預算提醒。瀏覽器金鑰會對客戶端可見，禁止使用服務帳戶、伺服器金鑰或資料庫密碼。Google 的照片、圖片網址與作者資訊不得存入雲端／備份／離線小冊；只在當次畫面顯示作者歸屬與 Google Maps 標記。第三方 SDK 會在使用者同意後執行。請於正式網域測試金鑰限制及 Google 計費。
-官方文件：https://developers.google.com/maps/documentation/javascript/place-photos ； https://developers.google.com/maps/documentation/javascript/policies
+- 先在 Google Cloud 停用／刪除 TravelBook 專用 Google API Key，並在 GitHub Actions Secrets 移除 `TB_GOOGLE_BROWSER_KEY`。不要移除 `SUPABASE_DB_URL`。若 Google 金鑰亦用於其他應用，先確認用途後再撤銷。舊 PWA 仍可能有快取，因此不能只依賴新版移除按鈕。
+- 如已部署 `travelbook-dm`，從 Supabase Edge Functions 刪除該 Function，移除專屬 `OPENAI_API_KEY` secret，並在 OpenAI API 專案撤銷 TravelBook 專用金鑰。若金鑰共用，先確認其他用途。新版 Migration 會額外停用舊版研究 RPC。已開始的請求及先前用量不會因新版退回。
+- 新版 update.bat 列出已淘汰檔案時請選 y，移除舊 public-config.js、部署生成器、Edge Function 原始碼及舊測試。GitHub 的歷史 commit 不重寫。
+- 新版不必建立任何 Google／OpenAI 金鑰。舊照片與購物清單資料保留，外部搜尋及私人上傳仍可使用。
 
-## V1.1.4 跨電腦安全更新工具
+## 一次性設定：忘記密碼／更改密碼
+
+Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `https://tschiyu.github.io/TravelBook/`。在 Redirect URLs 加入 `https://tschiyu.github.io/TravelBook/?tb_recovery=1` 與 `https://tschiyu.github.io/TravelBook/index.html?tb_recovery=1`，並保留原本登入／註冊驗證 URL。不要加入任意不受控制的網域。預設 Reset Password 信件範本請保留 `{{ .ConfirmationURL }}`；若已自訂 PKCE/token_hash 範本，需改成此靜態網站支援的 implicit recovery link 或另外整合，不能直接混用。建議設定 Custom SMTP，以便一般家庭 Email 收信；檢查 Auth 寄信速率限制。連結開啟後憑證只留在當次頁面記憶體，不存旅程、URL 會清除。重新整理若失去重設狀態須重新寄信。密碼變更會嘗試全域登出；既有短期 Access Token 可能直到到期才失效。
+
+## 免費方案使用原則
+
+使用既有 GitHub Pages 與 Supabase Free 方案，在各服務額度內使用；定期檢查儲存與流量，勿自行升級付費方案。OpenStreetMap／OSRM 公共地圖服務與 Open-Meteo 非商業服務有使用條款及可用性限制，不能當成有 SLA 的商業服務。自訂定位端點僅限有權使用的免費服務，非必要；可直接手動帶入座標。Supabase 預設寄信有限制，若需自訂 SMTP，可選用符合需求的免費額度服務；本版不要求購買 SMTP。
+
+## V1.2.1 跨電腦安全更新工具
 
 `update.bat` 呼叫 `scripts/update.py`。選擇 1：同步＋進版，或 2：僅同步。亦可執行 `update.bat --sync-only`（可加工作目錄參數）。模式 2 不複製 ZIP、不 commit、不 push；只把既有 main fast-forward 到 GitHub。兩種模式均先確認工作目錄、origin fetch/push URL、main 分支、乾淨工作樹（含未追蹤非忽略檔案）、無進行中的 Git 操作及無隱藏 index flags。
 
@@ -100,8 +112,8 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 請只使用此版或更新版的更新工具，舊 ZIP 內舊工具沒有版本防退保護。既有已提交設定會跟隨 GitHub 同步，但 ZIP 不覆蓋 cloud-config.js。
 
-## Windows CP950 編碼問題（V1.1.4 修正）
+## Windows CP950 編碼問題（V1.1.4 起修正）
 
-若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V1.1.4 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，選擇模式 1。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
+若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V1.2.1 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，選擇模式 1。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
 
-若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V1.1.4 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
+若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V1.2.1 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。

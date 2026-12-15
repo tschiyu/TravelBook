@@ -1,4 +1,4 @@
-"""V1.1.4 inline Chromium acceptance. Real DOM and canvas, synthetic in-memory storage.
+"""V1.2.1 inline Chromium acceptance. Real DOM and canvas, synthetic in-memory storage.
 No network, SW registration, cloud or real browser storage verification.
 Run: python tests/release_browser.py [preview-directory]
 """
@@ -30,9 +30,14 @@ with sync_playwright() as p:
         page.locator('.hero').wait_for();assert '107,095' in page.locator('main').inner_text()
         nav='#bottom-nav' if width<500 else '#side-nav'
         if width==390 and OUT:
-            OUT.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(OUT/'TravelBook_V1.1.4_mobile_preview.png'),full_page=True)
+            OUT.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(OUT/'TravelBook_V1.2.1_mobile_preview.png'),full_page=True)
         for tab in ['itinerary','expenses','shopping','home']+(['more'] if width<500 else ['settings']):
             page.locator(nav+' [data-tab='+tab+']').click();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,tab)
+            if tab=='itinerary':
+                first=page.locator('.event').first
+                height0=first.bounding_box()['height']; photo=first.locator('.loc-photo').bounding_box()['height']; assert height0<500 and photo<300,(width,height0,photo)
+                print(f'PASS: {width}px first itinerary card={height0:.0f}px, photo={photo:.0f}px')
+                if width==1280 and OUT: first.screenshot(path=str(OUT/'TravelBook_V1.2.1_desktop_card.png'))
         if width==390:
             page.locator(nav+' [data-tab=home]').click();page.locator('.hero-change').click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('#crop-zoom').fill('1.5');page.locator('#crop-y').fill('75');page.locator('[data-action=media-save]').click();page.locator('.hero-photo').wait_for();page.wait_for_function('document.querySelector(".hero-photo")?.naturalWidth>0')
             page.locator(nav+' [data-tab=shopping]').click();page.locator('[data-action=edit-shop][data-id=""]').click();page.locator('[name=title]').fill('測試伴手禮');page.locator('#editor button[type=submit]').click();page.get_by_text('測試伴手禮',exact=True).wait_for()
@@ -46,7 +51,7 @@ with sync_playwright() as p:
             page.locator('header.top [data-tab=settings]').click();page.locator('[data-action=delete-member][data-id=m8]').click();page.locator('[name=strategy]').select_option('pending');page.locator('[name=confirmation]').fill('DELETE');page.locator('#editor button[type=submit]').click();page.wait_for_function('state.members.length===7');assert page.evaluate('C.summary(state).total')==107095
             booklet=page.evaluate('bookletHTML(state)');book=context.new_page();book.set_content(booklet,wait_until='domcontentloaded');assert book.locator('.day').count()==5;assert book.locator('.illustrated-map').count()==5;assert book.locator('.day').first.locator('.leg').count()==5;assert book.evaluate('document.documentElement.scrollWidth <= innerWidth');book.emulate_media(media='print');assert book.locator('.day').first.evaluate("e=>getComputedStyle(e).breakBefore")=='page';book.close();print('PASS: roadmap estimate display, member deletion form, 5-day offline booklet DOM and print stylesheet')
 
-            page.evaluate("setTab('mapstudio')");assert page.locator('.studio-pin').count()==2;page.locator('.studio-pin').first.click();assert page.locator('.notice').count()>0;assert page.locator('.studio-tile').count()==0
+            page.evaluate("setTab('mapstudio')");assert page.locator('.studio-pin').count()==2;page.locator('.studio-pin').first.click();assert page.locator('.notice').count()>0;assert page.locator('.studio-tile').count()==0;page.evaluate("window.confirm=()=>true");page.route('https://tile.openstreetmap.org/**',lambda route:route.fulfill(status=200,content_type='image/png',body=buf.getvalue()));page.locator('[data-action=map-tiles]').click();assert page.locator('.studio-tile').count()>0;page.locator('[data-action=map-tiles]').click();assert page.locator('.studio-tile').count()==0
             page.locator('#map-query').fill('梨湖');page.locator('[data-action=map-search]').click();assert '梨湖' in page.locator('#main').inner_text();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.evaluate("window.confirm=()=>true; window.fetch=async()=>({ok:true,json:async()=>({code:'Ok',routes:[{distance:12345,duration:900,geometry:{coordinates:[[0,0],[0.1,0]]}}],waypoints:[{distance:0},{distance:0}]})})")
             page.evaluate("setTab('itinerary')");page.locator('[data-action=route-fetch]').first.click();page.wait_for_function("state.events[1].roadResult?.source==='OSRM'");assert '道路約 12.3 km' in page.locator('.road-timeline').inner_text()
@@ -55,10 +60,15 @@ with sync_playwright() as p:
             # Location catalog, age filter and mocked official Places photo display.
             page.evaluate("setTab('itinerary')")
             page.locator('[data-action=dm-open]').first.click();page.get_by_text('購物 DM',exact=False).first.wait_for();page.locator('[data-action=dm-add]').click();page.locator('[name=title]').fill('長輩茶點');page.locator('[name=audience]').select_option('長輩');page.locator('#editor button[type=submit]').click();page.get_by_text('長輩茶點',exact=True).wait_for();page.locator('#dm-audience').select_option('兒童');assert page.get_by_text('長輩茶點',exact=True).count()==0;page.locator('#dm-audience').select_option('長輩');assert page.get_by_text('長輩茶點',exact=True).count()==1
-            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.1.4_dm_preview.png'),full_page=True)
-            page.evaluate("window.google={maps:{importLibrary:async()=>({Place:{searchByText:async()=>({places:[{displayName:'Mock Place',formattedAddress:'Mock address',photos:[{getURI:()=> 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',authorAttributions:[{displayName:'Mock photographer',uri:'https://example.com/author'}]},{getURI:()=> 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',authorAttributions:[{displayName:'Second photographer',uri:'https://example.com/author2'}]}]}]})}})}};localStorage.setItem(PHOTO_KEY,'MOCK_KEY_FOR_TEST_ONLY');localStorage.setItem(PHOTO_CONSENT,'yes');setTab('itinerary')")
-            card=page.locator('.loc-photo').first;card.locator('[data-action=locphoto-choose]').click();card.locator('[data-action=locphoto-google]').click();card.get_by_text('Mock photographer').wait_for();card.get_by_role('button',name='›',exact=True).click();card.get_by_text('Second photographer').wait_for();assert 'Mock photographer' not in page.evaluate('JSON.stringify(state)');assert page.evaluate('document.documentElement.scrollWidth <= innerWidth');print('PASS: location catalog, age filter, mocked Google photos and attribution, no Google persistence')
-            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.1.4_location_preview.png'),full_page=False)
+            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.2.1_dm_preview.png'),full_page=True)
+            # Old configuration is ignored; external links only, and private image selection works.
+            page.evaluate("window.TRAVELBOOK_GOOGLE_PHOTOS={key:'OLD_KEY'};window.google={maps:{importLibrary:()=>{throw Error('Paid API called')}}};setTab('itinerary')")
+            card=page.locator('.loc-photo').first;assert 'google.com/search?tbm=isch' in card.locator('.loc-photo-placeholder').get_attribute('href');card.locator('[data-action=locphoto-choose]').click();assert card.locator('[data-action=media-add]').count()==1;assert card.locator('[data-action=locphoto-google]').count()==0
+            card.locator('[data-action=media-add]').click();page.locator('#media-input').set_input_files(sample);page.locator('#media-preview').wait_for(state='visible');page.locator('[data-action=media-save]').click();page.locator('.loc-photo-preview').first.wait_for()
+            page.locator('[data-action=dm-open]').first.click();assert page.locator('[data-action=dm-research]').count()==0;assert page.locator('[data-action=dm-web]').count()==3
+            page.evaluate("window.open=(url)=>{window.lastSearch=url};window.confirm=()=>true");page.locator('#dm-research-audience').select_option('兒童');page.locator('[data-action=dm-web][data-id=images]').click();assert 'tbm=isch' in page.evaluate('lastSearch');assert '兒童' in page.evaluate('decodeURIComponent(lastSearch)');assert page.evaluate('typeof TBCloud.researchDM')=='undefined';print('PASS: private photo upload, external product/image search, legacy key ignored, no paid controls')
+            if OUT:page.screenshot(path=str(OUT/'TravelBook_V1.2.1_dm_preview.png'),full_page=True)
+
 
         assert not errors,errors;print(f'PASS: {width}px UI and navigation');context.close()
     browser.close()

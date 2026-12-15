@@ -19,6 +19,15 @@ class MigrationTest(unittest.TestCase):
             self.assertIn(term,s)
         self.assertNotIn('drop table',s.lower())
         self.assertIn("'sync',1,'media',1,'data',payload",s)
+    def test_dm_quota(self):
+        p=ROOT/'supabase/migrations/20261215000500_dm_quota.sql';s=m.migration_script(p)
+        for term in ['tb_dm_claim','auth.uid()','security definer','enable row level security','TB_DM_DAILY_LIMIT','TB_DM_USER_LIMIT',"m.role='editor'",'used<20','used<5','Already applied:']:
+            self.assertIn(term,s)
+    def test_disable_paid_dm(self):
+        p=ROOT/'supabase/migrations/20261215000600_disable_paid_dm.sql';s=m.migration_script(p)
+        for term in ['TB_DM_DISABLED','revoke all on function public.tb_dm_claim(uuid)','authenticated, service_role','Already applied:']:
+            self.assertIn(term,s)
+        self.assertNotIn('drop table',s.lower())
     def test_reject_invalid(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'20261215000100_bad.sql';p.write_text('begin;\ncommit;\ncommit;');self.assertRaises(ValueError,m.migration_script,p)
