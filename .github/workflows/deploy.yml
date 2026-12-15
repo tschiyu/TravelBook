@@ -26,12 +26,12 @@ jobs:
           package-manager-cache: false
       - name: Regression tests
         run: |
-          for test in core finance planner render cloud tools multitrip; do node "tests/$test.test.js" || exit 1; done
+          for test in core finance planner render cloud tools multitrip assistant; do node "tests/$test.test.js" || exit 1; done
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare static site (allowlist only)
         run: |
           mkdir -p _site/assets
-          for f in index.html style.css core.js app.js planner.js tools.js cloud.js cloud-ui.js sw.js manifest.webmanifest .nojekyll; do cp "$f" _site/; done
+          for f in index.html style.css core.js app.js planner.js tools.js assistant.js cloud.js cloud-ui.js sw.js manifest.webmanifest .nojekyll; do cp "$f" _site/; done
           cp assets/jeju.svg assets/icon-192.png assets/icon-512.png _site/assets/
           test -f cloud-config.js
           node scripts/check-config.js

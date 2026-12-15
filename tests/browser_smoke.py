@@ -17,6 +17,10 @@ with sync_playwright() as p:
     page.locator('#side-nav [data-tab=shopping]').click();page.locator('[data-action=edit-shop]').click();page.locator('[name=title]').fill('測試伴手禮');page.locator('[name=event]').select_option('e3');page.locator('#editor button[type=submit]').click();assert page.get_by_text('測試伴手禮',exact=True).count()==1
     page.locator('#side-nav [data-tab=tasks]').click();page.locator('#task-t0').check();assert page.locator('#task-t0').is_checked()
     page.reload();page.locator('#side-nav [data-tab=tasks]').click();assert page.locator('#task-t0').is_checked()
+    # V0.7: local assistant CRUD and persisted luggage warning.
+    page.locator('#side-nav [data-tab=assistant]').click();page.locator('[data-action=edit-luggage]').click();page.locator('[name=owner]').select_option('m1');page.locator('[name=limit]').fill('20');page.locator('[name=actual]').fill('21.25');page.locator('#editor button[type=submit]').click();assert '超重 1.25 kg' in page.locator('main').inner_text()
+    page.locator('[data-action=edit-packing]').click();page.locator('[name=title]').fill('測試衣物');page.locator('[name=qty]').fill('2');page.locator('[name=weight]').fill('0.25');page.locator('#editor button[type=submit]').click();page.locator('[data-action=assist-pack]').click();assert '已打包' in page.locator('main').inner_text()
+    page.reload();page.locator('#side-nav [data-tab=assistant]').click();assert '超重 1.25 kg' in page.locator('main').inner_text();page.locator('[data-action=assist-section][data-id=analysis]').click();assert '每日支出' in page.locator('main').inner_text()
     page.locator('#side-nav [data-tab=settings]').click();with_download=page.expect_download();
     with with_download as info: page.locator('[data-action=export]').click()
     assert info.value.suggested_filename.endswith('.json')
