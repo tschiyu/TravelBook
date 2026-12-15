@@ -1,13 +1,10 @@
-# TravelBook V1.5.0 — Essential UI
+# TravelBook V1.5.1 — Clean Maps & Real Itinerary Demo
 
-- Redesigned trip overview, daily list, desktop sidebar and mobile navigation.
-- Reorganized itinerary cards with photo-first layout, clickable place names, visible delete action and compact inter-stop transport rows.
-- Added a contextual quick-add sheet and retained the floating map/region/favorites picker.
-- Reorganized expenses, settlement and repayments into accessible sections.
-- Rebuilt More and Settings as grouped navigation and disclosure rows, including traveler, account, backup and update controls.
-- Unified mobile touch targets, typography, forms, cards and desktop layout.
-- Rewrote the user-facing README; retained all original travel features, free services, safe GitHub synchronization and historical migrations.
+- Removed the duplicate RoadMap panel, illustrated maps, and coordinate-only fallback views from itinerary, map studio and booklet.
+- Removed straight-line distance/time estimates and straight-line route ordering suggestions. Keep manual values and validated online OSRM road results; unknown segments remain pending.
+- Retained online OpenStreetMap tiles, numbered markers, map search and navigation, and existing route data for backward compatibility. Tile errors hide markers instead of showing a blank coordinate map.
+- Added a five-day Jeju demo adapted from a published itinerary: 30 stops, accommodation, transport, example expense and shopping records. Sample schedules, costs and bookings are fictional.
+- Existing local/cloud data is not overwritten. New empty local installations use the demo; manual reset remains explicitly confirmed.
+- APP 1.5.1 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new SQL, no paid API or cloud configuration change.
 
-APP 1.5.0 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new SQL migration or paid API required. No cloud config change.
-
-Public search, routing and map limitations remain unchanged. Production Supabase, live external services and native mobile PWA acceptance remain pending.
+Validation: 20 JavaScript suites, 26 Python tests, focused Chromium tests at 320/390/1280 px. Production Supabase, live map/route APIs and native mobile PWA are not verified.

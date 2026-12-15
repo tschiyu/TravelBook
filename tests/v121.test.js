@@ -12,7 +12,7 @@ function authContext(hash='',search=''){
  const bad=authContext('#error=access_denied','?tb_recovery=1');assert.equal(bad.api.recoveryState(),'error');await assert.rejects(bad.api.finishRecovery('newpass123'),/無效/);bad.api.cancelRecovery();assert.equal(bad.api.recoveryState(),'');
  console.log('PASS: recovery redirect, isolated token, reset email, old-password reauthentication, global sign-out (mocked Auth)');
  const s=C.seed();s.shopping.push({id:'new',title:'test',event:s.events[0].id,owner:'',recipient:'',note:'',status:'待比價',currency:'KRW',qty:1,price:0,audience:'成人',sourceUrl:'https://example.com/catalog'});C.validate(s);s.shopping[0].sourceUrl='javascript:alert(1)';assert.throws(()=>C.validate(s),/來源/);
- assert.ok(read('planner.js').includes('<div class="loc-photo"'));assert.ok(!read('planner.js').includes('<aside class="loc-photo"'));assert.ok(read('planner.js').includes('dailyActualMap(r.stops)'));
+ assert.ok(read('planner.js').includes('<div class="loc-photo"'));assert.ok(!read('planner.js').includes('<aside class="loc-photo"'));assert.ok(read('app.js').includes('dailyActualMap(road.stops)'));
  for(const file of ['planner.js','cloud.js','app.js','index.html','sw.js','.github/workflows/deploy.yml']) assert.doesNotMatch(read(file),/maps\.googleapis\.com|importLibrary|researchDM|TB_GOOGLE_BROWSER_KEY|public-config\.js|functions\/v1\/travelbook-dm|api\.openai\.com/);
  for(const file of ['public-config.js','scripts/public-config.js','supabase/functions/travelbook-dm/index.ts'])assert.ok(!fs.existsSync(path.join(root,file)));
  assert.match(read('supabase/migrations/20261215000600_disable_paid_dm.sql'),/TB_DM_DISABLED/);
