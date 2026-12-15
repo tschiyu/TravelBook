@@ -175,5 +175,25 @@ main .travel-big{display:flex;flex-wrap:wrap;gap:6px}main .travel-big button,mai
 @media(max-width:390px){.top .brand{gap:4px;font-size:14px}.topright{gap:4px}.topright #trip-switch{max-width:86px}.topright #help-link,.topright .iconbtn,.topright #quick-top{min-width:36px;width:36px;min-height:40px;height:40px}.top{padding-inline:8px}}
 @media(max-width:345px){.top .brand span{display:none}.top .brand{flex:none}.topright #trip-switch{max-width:120px}}
 .topright #trip-switch{display:block;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-/* V1.5.6: compact current weather and editorial timeline */
+/* V1.5.7: compact current weather and editorial timeline */
 .cover-weather{display:flex;align-items:center;gap:9px;width:fit-content;max-width:100%;padding:7px 11px;margin:9px 0 0;border:1px solid #ffffff55;border-radius:11px;background:#173b36dc;color:#fff;font-size:.83rem;overflow-wrap:anywhere}.cover-weather strong{font-size:1.12rem;display:block;color:white}.cover-weather small{display:block;color:#e3f2eb;font-size:.72rem}.cover-weather-icon{font-size:1.7rem;line-height:1}.daily-flow{max-width:900px;margin:auto;padding:clamp(12px,3vw,28px)}.flow-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.flow-kicker{color:var(--green);font-size:.72rem;font-weight:750;letter-spacing:.12em}.flow-header h2{margin:4px 0}.flow-count{background:var(--soft);color:var(--green);padding:7px 12px;border-radius:100px;white-space:nowrap;font-weight:700}.flow-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.flow-metrics>div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0;display:grid;gap:5px}.flow-metrics small{color:var(--muted);font-size:.74rem}.flow-metrics strong{font-size:clamp(1rem,2vw,1.4rem);color:var(--green);overflow-wrap:anywhere}.flow-stops{gap:0}.flow-stop{position:relative;border-radius:14px;padding:13px 12px;gap:10px;box-shadow:0 2px 6px #112c3610}.flow-number{width:27px;height:27px;font-size:.8rem}.flow-category{background:var(--soft);width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:1.25rem}.flow-copy strong{font-size:1.06rem;line-height:1.35}.flow-time{color:var(--green)!important;font-weight:750}.flow-leg{display:flex;align-items:center;gap:10px;padding:0 0 0 25px;min-height:42px}.flow-connector{display:grid;place-items:center;width:2px;height:42px;border-left:2px dashed var(--green);color:var(--green);font-weight:700}.flow-travel{margin-left:9px;border-radius:7px;padding:5px 8px;background:var(--soft);font-size:.78rem}.flow-stops li:last-child .flow-stop{border-color:var(--green)}@media(max-width:380px){.flow-category{width:33px;height:33px}.flow-stop{gap:7px;padding:10px 8px}.flow-metrics>div{padding:8px 5px}.cover-weather{padding:6px 8px}.hero-content{max-width:100%}}
+
+/* V1.5.7: always-visible itinerary ordering and flexible action groups */
+.plan-list .event{min-width:0;align-items:start;padding:clamp(11px,1.4vw,16px);gap:clamp(8px,1.2vw,14px)}
+.plan-list .event-body,.plan-list .event-preview,.plan-list .event-copy{min-width:0}
+.plan-list .event-preview{gap:12px}
+.plan-list .event-copy .event-title{align-items:flex-start;flex-wrap:wrap;gap:5px}
+.plan-list .event-copy h3,.plan-list .event-title-link{overflow-wrap:anywhere;white-space:normal;text-align:left;line-height:1.4}
+.plan-list .event-copy p{overflow-wrap:anywhere;line-height:1.5}
+.plan-list .event-primary-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.plan-list .event-primary-actions>.actions{flex:1 1 210px;min-width:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.plan-list .event-primary-actions .event-order{display:inline-flex;flex:0 0 auto;gap:5px;align-items:center}
+.plan-list .event-primary-actions .event-order button{flex:none;min-width:42px;width:42px;min-height:44px;font-size:20px;padding:4px 8px;line-height:1}
+.plan-list .event-primary-actions .event-delete{margin-left:auto;min-width:42px;min-height:44px}
+.plan-list .event-primary-actions button,.plan-list .event-primary-actions a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.plan-list .event-order button:disabled{opacity:.38;cursor:default}
+.prep-shared-label{color:var(--green);font-weight:600;line-height:1.5}
+@media(max-width:600px){.plan-list .event{grid-template-columns:40px minmax(0,1fr);padding:12px 9px;gap:7px}.plan-list .event-preview{gap:9px}.plan-list .event-primary-actions{gap:7px}.plan-list .event-primary-actions>.actions{flex:1 1 100%;gap:6px}.plan-list .event-primary-actions .event-order{margin-left:0}.plan-list .event-primary-actions .event-delete{margin-left:auto}.prep-check{gap:7px}}
+@media(max-width:360px){.plan-list .event-preview{gap:6px}.plan-list .event-primary-actions .event-order button{min-width:40px;width:40px}.plan-list .event-primary-actions .event-delete{min-width:40px}.plan-list .event-primary-actions>.actions{gap:5px}}
+/* On narrow phones the full planner toolbar must not cover the event controls. */
+@media(max-width:600px){.planner-head{position:static;top:auto}.plan-list button{scroll-margin-block:80px 90px}}

@@ -35,7 +35,7 @@ async function cloudForm(e){const f=e.target;if(!['cloud-auth-form','cloud-invit
 async function cloudSave(next){if(!cloudWritable()){notify('目前無法編輯雲端旅程，請確認權限、連線及同步狀態。');return false}cloud.busy=true;const base=C.clone(state),id=cloud.id;try{next.updated=new Date().toISOString();C.validate(next);let r,merged=false;
  try{r=await TBCloud.rpc('save',{id,revision:cloud.revision,data:next});}catch(e){if(!e.message?.includes('TB_CONFLICT'))throw e;
   const latest=await TBCloud.rpc('get',{id});if(!['admin','editor'].includes(latest.role))throw Error('TB_FORBIDDEN');const remote=C.upgrade(latest.data);if([next,remote].some(n=>base.members.some(m=>!n.members.some(x=>x.id===m.id))))throw Error('TB_CONFLICT：成員刪除涉及帳務及關聯，請重新載入並確認後再操作');const result=TBSync.merge(base,next,remote);if(result.conflicts.length)throw Error('TB_CONFLICT：'+result.conflicts.slice(0,4).join('、'));
-  const combined=result.data;combined.updated=new Date().toISOString();try{C.validate(combined)}catch{throw Error('TB_CONFLICT：合併後資料關聯不一致')}
+  const combined=C.normalizePrep(result.data);combined.updated=new Date().toISOString();try{C.validate(combined)}catch{throw Error('TB_CONFLICT：合併後資料關聯不一致')}
   r=await TBCloud.rpc('save',{id,revision:latest.revision,data:combined});next=combined;cloud.role=latest.role;merged=true;
  }
  cloud.revision=r.revision;state=next;cloud.problem='';cloud.draft=null;cloud.historyLoaded=false;if(merged)notify('已合併其他成員的相容變更並儲存。');return true;

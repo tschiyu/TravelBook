@@ -1,15 +1,11 @@
-# V1.5.6 Test Report
+# V1.5.7 Test Report
 
-## Results
-- PASS: 23 JavaScript regression suites (excluding credential-dependent cloud_live.test.js).
-- PASS: 27 Python migration/updater tests. Real Git operations used isolated repositories with a local bare remote, including single-confirmation release, cancellation, stale ZIP, fast-forward, dirty/ahead/diverged working tree, pre-copy and pre-commit races, non-force push rejection, CP950 and ignored-file collision tests.
-- PASS: Chromium smart_route_browser.py at 320, 390, 430, 768, 1280 px: selected city current weather, route opt-in and automatic recalculation after a location change, timeline totals, MapLibre road layer API double, disabling automatic queries and dark-mode width checks.
-- PASS: additional 390 px browser checks: no automatic requests after disable, HTTP 429 routing failure cool-down, stale geometry ignored, city switch with weather HTTP 503 removes old weather.
-- PASS: eight-page A4 Traditional Chinese PDF rendered with Poppler and visually checked; 16 screenshot placements, including new V1.5.6 UI and earlier reference screenshots for unchanged features.
-- PASS: six historical SQL migrations byte-identical to V1.5.5.
+- PASS: 24 JavaScript regression suites (excluding credential-dependent cloud_live.test.js).
+- PASS: 27 Python migration and updater tests, including isolated real Git repositories.
+- PASS: demo_prep_browser.py at 320, 390, 430, 768 and 1280 px: visible up/down controls and click behavior, no page horizontal overflow, sample weight slider and conversion to fixed amounts with successful save, shared checkbox -> member -> partial family -> complete family.
+- PASS: expense_browser.py at 320, 390 and 1280 px: editor bounds, expense date filter, automatic reference FX (mock), manual override, service failure, sliders, receipt and saved totals; 13 other editor types and 13 main tabs checked.
+- PASS: demo_prep.test.js: 30 entries and sourced addresses, 25 coordinates, chronological time order, all expense totals, shared and individual check state, concurrent member edits, legacy fallback, copy/reset and reorder invalidation.
+- PASS: six historical migrations unchanged from V1.5.6.
 
 ## Limitations
-- Browser storage and external Open-Meteo, OSRM and MapLibre APIs mocked. No live routing, actual tiles, production Supabase, native mobile PWA or Windows BAT execution tested. Existing full browser suites for other pages were not rerun in their entirety.
-- Automatic road lookup requires one initial consent per trip/device; only active day, authorized editors, foreground, online. Max 8 per batch, 1.25-second minimum interval, 24 automatic calls per day per page session, 5-minute failure cooldown. Manual retry possible; no traffic data or geometric distance approximation.
-- Cover shows current model conditions at selected city with local data time, not the trip-date forecast. UI screenshot weather and route numbers are simulated.
-- Update tool stops on error and preserves partial working-tree changes or commits; does not roll them back. Git credential prompts and GitHub Actions deployment are separate from the single application confirmation.
+Browser storage and external API responses mocked. No production Supabase, actual routing, iPhone Safari or Windows BAT acceptance performed. Not all earlier browser suites were rerun. Some historical browser fixtures target older demo contents and may need adaptation. Five entries use address-only navigation; exact parking/entrance or live road duration not verified. Sample costs, times and bookings are illustrative. The V1.5.6 PDF is unchanged; README documents the new behaviors. Shared preparation uses the existing data schema, so all editors should upgrade to avoid inconsistent old-client interpretation. No SQL migrations or paid API additions.

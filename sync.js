@@ -5,7 +5,12 @@ function equal(a,b){if(a===b)return true;if(Array.isArray(a)&&Array.isArray(b))r
 const collections=new Set(['members','events','expenses','shopping','tasks','places','repayments','flights','hotels','cars','packing','luggage','fileLinks','media']);
 const atomic=new Set(['members','expenses','repayments','shopping','luggage','fileLinks','media']);
 const records=a=>Array.isArray(a)&&a.every(x=>obj(x)&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length;
-function merge(base,local,remote){const conflicts=[];function fail(path){conflicts.push(path.join('.')||'旅程');return remote;}
+function merge(base,local,remote){
+ // Shared-task completion is derived from per-member booleans; normalize legacy rows only when needed.
+ const versions=[base,local,remote].map(x=>JSON.parse(JSON.stringify(x)));[base,local,remote]=versions;
+ const sharedIds=new Set(versions.flatMap(x=>(x.tasks||[]).filter(t=>!t.owner&&obj(t.memberDone)).map(t=>t.id)));
+ for(const x of versions)for(const t of x.tasks||[])if(!t.owner&&sharedIds.has(t.id)){t.memberDone=Object.fromEntries((x.members||[]).map(m=>[m.id,t.memberDone===undefined?!!t.done:t.memberDone[m.id]===true]));t.done=false;}
+ const conflicts=[];function fail(path){conflicts.push(path.join('.')||'旅程');return remote;}
  function walk(b,l,r,path){if(equal(l,r))return l;if(equal(b,l))return r;if(equal(b,r))return l;
   if(path.length===1&&collections.has(path[0])&&records(b)&&records(l)&&records(r)){
    const bm=new Map(b.map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x]));
@@ -22,6 +27,6 @@ function merge(base,local,remote){const conflicts=[];function fail(path){conflic
   // Concurrent delete vs edit, scalar clash, or unknown arrays.
   return fail(path);
  }
- const data=walk(base,local,remote,[]);return {data:conflicts.length?null:JSON.parse(JSON.stringify(data)),conflicts};}
+ const data=walk(base,local,remote,[]);if(!conflicts.length&&data?.tasks&&data?.members)for(const t of data.tasks)if(!t.owner&&obj(t.memberDone)){t.memberDone=Object.fromEntries(data.members.map(m=>[m.id,t.memberDone[m.id]===true]));t.done=data.members.filter(m=>!m.inactive).every(m=>t.memberDone[m.id]);}return {data:conflicts.length?null:JSON.parse(JSON.stringify(data)),conflicts};}
 const api={merge,equal};root.TBSync=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
