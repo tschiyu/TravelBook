@@ -1,0 +1,59 @@
+name: TravelBook gated deployment
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: travelbook-production
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.TB_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regression tests
+        run: |
+          for test in core finance planner render cloud tools; do node "tests/$test.test.js" || exit 1; done
+          python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Prepare static site (allowlist only)
+        run: |
+          mkdir -p _site/assets
+          for f in index.html style.css core.js app.js planner.js tools.js cloud.js cloud-ui.js sw.js manifest.webmanifest .nojekyll; do cp "$f" _site/; done
+          cp assets/jeju.svg assets/icon-192.png assets/icon-512.png _site/assets/
+          test -f cloud-config.js
+          node scripts/check-config.js
+          cp cloud-config.js _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Apply pending database migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          python3 scripts/migrate.py
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

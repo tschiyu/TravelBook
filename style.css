@@ -9,3 +9,4 @@
 .route-plan summary{font-weight:750;cursor:pointer}.route-stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.route-stats span{background:var(--soft,#e8eee9);border-radius:8px;padding:7px 10px;font-size:.85rem}.route-stop{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #dce3db}.route-stop>div{flex:1;min-width:0;overflow-wrap:anywhere}.route-stop small{display:block}.cloud-trip-row{padding:12px 0;border-bottom:1px solid #dce3db}.cloud-trip-row:last-child{border-bottom:0}.cloud-trip-row .actions{margin-top:8px}.cloud-trip-row .mini{overflow-wrap:anywhere}.event[draggable=true]{cursor:grab}.event[draggable=true]:active{cursor:grabbing}
 
 .route-plot{margin:10px 0}.route-plot svg{display:block;width:100%;max-height:220px;border:1px solid #dce3db;background:#edf4ec;border-radius:10px}
+.tool-file{border-top:1px solid var(--line,#ddd);padding:10px 0;overflow-wrap:anywhere}

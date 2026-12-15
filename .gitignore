@@ -11,3 +11,6 @@ TravelBook-unsaved-draft.json
 TravelBook-settlement.csv
 
 TravelBook-trip-*.json
+
+TravelBook-offline.html
+_site/

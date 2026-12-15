@@ -1,0 +1,14 @@
+import importlib.util, pathlib, tempfile, unittest
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('migrate',ROOT/'scripts/migrate.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+class MigrationTest(unittest.TestCase):
+    def test_baseline(self):
+        p=next((ROOT/'supabase/migrations').glob('*.sql'));s=m.migration_script(p)
+        self.assertIn('pg_advisory_xact_lock',s);self.assertIn('checksum mismatch',s);self.assertIn('\\if :applied',s);self.assertIn('tb_file_access',s);self.assertIn('TB_FILES_REMAIN',s);self.assertTrue(s.strip().endswith('COMMIT;'));self.assertEqual(p.read_bytes(),(ROOT/'supabase/setup.sql').read_bytes())
+    def test_reject_invalid(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/'20261215000100_bad.sql';p.write_text('begin;\ncommit;\ncommit;');self.assertRaises(ValueError,m.migration_script,p)
+    def test_checksum_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/'20261215000100_test.sql';p.write_text('begin;\nselect 1;\ncommit;');a=m.migration_script(p);p.write_text('begin;\nselect 2;\ncommit;');self.assertNotEqual(a,m.migration_script(p))
+if __name__=='__main__':unittest.main()

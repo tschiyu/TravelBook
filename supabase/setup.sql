@@ -1,16 +1,16 @@
--- TravelBook V0.4.0. Run once in a dedicated Supabase project SQL Editor.
+-- TravelBook DB API V1 baseline. Fresh or existing V0.2–V0.4 dedicated project. Back up first.
 -- All browser access goes through the single authenticated RPC. No direct table privileges.
 begin;
-create table public.tb_trips (
+create table if not exists public.tb_trips (
  id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users(id) on delete cascade,
  data jsonb not null, revision bigint not null default 1 check (revision>0), updated_at timestamptz not null default now()
 );
-create table public.tb_members (
+create table if not exists public.tb_members (
  trip_id uuid not null references public.tb_trips(id) on delete cascade,
  user_id uuid not null references auth.users(id) on delete cascade,
  role text not null check (role in ('editor','viewer')), primary key(trip_id,user_id)
 );
-create table public.tb_invites (
+create table if not exists public.tb_invites (
  id uuid primary key default gen_random_uuid(), trip_id uuid not null references public.tb_trips(id) on delete cascade,
  token_hash bytea not null unique, email text not null, role text not null check(role in ('editor','viewer')),
  expires_at timestamptz not null, used_at timestamptz, revoked_at timestamptz
@@ -20,15 +20,15 @@ alter table public.tb_members enable row level security;
 alter table public.tb_invites enable row level security;
 revoke all on public.tb_trips, public.tb_members, public.tb_invites from public, anon, authenticated;
 -- No RLS policies: deny direct access. Definer function is the explicit authorization boundary.
-create function public.tb_action(op text, args jsonb default '{}'::jsonb) returns jsonb
+create or replace function public.tb_action(op text, args jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
  me uuid := auth.uid(); tid uuid; t public.tb_trips%rowtype; inv public.tb_invites%rowtype;
  r text; target uuid; token text; mail text; payload jsonb; result jsonb; k text; e jsonb; item jsonb; mid text; mode text; n numeric; sum_n numeric; member_ids text[]; selected_ids text[];
 begin
  if me is null or not exists(select 1 from auth.users where id=me and email_confirmed_at is not null) then raise exception 'TB_AUTH' using errcode='42501'; end if;
- if op='capabilities' then return jsonb_build_object('finance',3,'planner',4); end if;
- if args->>'client' is distinct from '0.4.0' then raise exception 'TB_CLIENT_UPDATE'; end if;
+ if op='capabilities' then return jsonb_build_object('db_api',1,'data_schema',1,'finance',3,'planner',4,'private_files',true); end if;
+ if args->'api' is distinct from '1'::jsonb then raise exception 'TB_CLIENT_UPDATE'; end if;
  if op='list' then
    select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'title',x.data#>>'{trip,title}', 'role',case when x.owner_id=me then 'admin' else m.role end,'revision',x.revision,'updated_at',x.updated_at,'start',x.data#>>'{trip,start}','end',x.data#>>'{trip,end}') order by x.updated_at desc),'[]'::jsonb) into result
    from public.tb_trips x left join public.tb_members m on m.trip_id=x.id and m.user_id=me where x.owner_id=me or m.user_id is not null;
@@ -130,6 +130,7 @@ begin
  if op='delete_trip' then
    if (args->>'revision')::bigint is distinct from t.revision then raise exception 'TB_CONFLICT' using errcode='40001'; end if;
    if args->>'confirmation' is distinct from ('DELETE '||right(tid::text,8)) then raise exception 'TB_INVALID_CONFIRMATION'; end if;
+   if exists(select 1 from storage.objects where bucket_id='travelbook-private' and split_part(name,'/',1)=tid::text) then raise exception 'TB_FILES_REMAIN'; end if;
    -- Owner check above; same trip lock as save/invite/accept. FK cascades remove members and invitations.
    delete from public.tb_trips where id=tid and owner_id=me;
    return jsonb_build_object('ok',true);
@@ -158,4 +159,30 @@ begin
 end $$;
 revoke all on function public.tb_action(text,jsonb) from public, anon, authenticated;
 grant execute on function public.tb_action(text,jsonb) to authenticated;
+-- Private attachments: no public bucket or signed links in shared JSON.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('travelbook-private','travelbook-private',false,10485760,array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+create or replace function public.tb_file_access(path text, action text) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare me uuid:=auth.uid(); t public.tb_trips%rowtype; r text;
+begin
+ if me is null or action not in ('read','insert','delete') or not exists(select 1 from auth.users where id=me and email_confirmed_at is not null) then return false; end if;
+ if split_part(path,'/',1) !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or split_part(path,'/',2)='' or split_part(path,'/',3)<>'' then return false; end if;
+ if action='insert' then select * into t from public.tb_trips where id=split_part(path,'/',1)::uuid for share;
+ else select * into t from public.tb_trips where id=split_part(path,'/',1)::uuid; end if;
+ if not found then return false; end if;
+ if t.owner_id=me then return true; end if;
+ select role into r from public.tb_members where trip_id=t.id and user_id=me;
+ return coalesce(r in ('editor','viewer') and (action='read' or action='insert' and r='editor'),false);
+end $$;
+revoke all on function public.tb_file_access(text,text) from public,anon,authenticated;
+grant execute on function public.tb_file_access(text,text) to authenticated;
+drop policy if exists tb_private_read on storage.objects;
+drop policy if exists tb_private_insert on storage.objects;
+drop policy if exists tb_private_delete on storage.objects;
+create policy tb_private_read on storage.objects for select to authenticated using (bucket_id='travelbook-private' and public.tb_file_access(name,'read'));
+create policy tb_private_insert on storage.objects for insert to authenticated with check (bucket_id='travelbook-private' and public.tb_file_access(name,'insert'));
+create policy tb_private_delete on storage.objects for delete to authenticated using (bucket_id='travelbook-private' and public.tb_file_access(name,'delete'));
+-- No UPDATE policy: no overwrite. Remove existing files via the Storage API before deleting a trip.
 commit;

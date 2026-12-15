@@ -1,0 +1,13 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+where py >nul 2>nul
+if errorlevel 1 (
+  echo Python 3 launcher not found. Install Python first.
+  pause
+  exit /b 1
+)
+py -3 scripts\update.py %*
+set RESULT=%ERRORLEVEL%
+pause
+exit /b %RESULT%

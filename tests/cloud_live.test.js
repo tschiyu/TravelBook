@@ -6,11 +6,23 @@ const url=process.env.TB_URL?.replace(/\/$/,'')||'',key=process.env.TB_KEY||'';
 if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!key.startsWith('sb_publishable_'))throw Error('Set TB_URL and TB_KEY (publishable key only).');
 async function post(path,body,token){const r=await fetch(url+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});const x=await r.json();if(!r.ok)throw Error(x.message||x.msg||JSON.stringify(x));return x}
 async function login(role){return post('/auth/v1/token?grant_type=password',{email:process.env['TB_'+role+'_EMAIL'],password:process.env['TB_'+role+'_PASSWORD']})}
-const rpc=(u,op,args={})=>post('/rest/v1/rpc/tb_action',{op,args:{...args,client:C.VERSION}},u?.access_token);
+const rpc=(u,op,args={})=>post('/rest/v1/rpc/tb_action',{op,args:{...args,api:C.DB_API_VERSION}},u?.access_token);
 (async()=>{const [a,b,c]=await Promise.all(['ADMIN','EDITOR','VIEWER'].map(login));const data=C.seed();data.trip.title='TravelBook TEST '+new Date().toISOString();const {id}=await rpc(a,'create',{data});console.log('Disposable test trip:',id);
  await assert.rejects(rpc(null,'list'));await assert.rejects(rpc(b,'get',{id}),/TB_FORBIDDEN/);
  const eb=await rpc(a,'invite',{id,email:b.user.email,role:'editor'});await assert.rejects(rpc(c,'accept',{token:eb.token}),/TB_INVITE_EMAIL/);await rpc(b,'accept',{token:eb.token});await assert.rejects(rpc(b,'accept',{token:eb.token}),/TB_INVITE_INVALID/);
  const ec=await rpc(a,'invite',{id,email:c.user.email,role:'viewer'});await rpc(c,'accept',{token:ec.token});assert.equal((await rpc(c,'get',{id})).role,'viewer');await assert.rejects(rpc(c,'save',{id,revision:1,data}),/TB_FORBIDDEN/);await assert.rejects(rpc(b,'invite',{id,email:c.user.email,role:'editor'}),/TB_FORBIDDEN/);
+ // Private bucket verification. Only synthetic 1x1 PNG, no personal data.
+ const filename=id+'/photo-00000000-0000-4000-8000-000000000000-test.png';
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=','base64');
+ const st=(u,path,method='GET',body,ct)=>fetch(url+'/storage/v1/'+path,{method,headers:{apikey:key,...(u?{Authorization:'Bearer '+u.access_token}:{}),...(ct?{'Content-Type':ct}:{})},body});
+ const object='object/travelbook-private/'+filename, read='object/authenticated/travelbook-private/'+filename;
+ assert.ok(!(await st(c,object,'POST',png,'image/png')).ok,'viewer upload must fail');
+ assert.ok((await st(b,object,'POST',png,'image/png')).ok,'editor upload');
+ assert.ok((await st(c,read)).ok,'viewer read');assert.ok(!(await st(null,read)).ok,'anonymous read denied');
+ assert.ok(!(await st(null,'object/public/travelbook-private/'+filename)).ok,'public read denied');
+ await st(b,'object/travelbook-private','DELETE',JSON.stringify({prefixes:[filename]}),'application/json');assert.ok((await st(a,read)).ok,'editor cannot remove file');
+ await assert.rejects(rpc(a,'delete_trip',{id,revision:1,confirmation:'DELETE '+id.slice(-8)}),/TB_FILES_REMAIN/);
+ assert.ok((await st(a,'object/travelbook-private','DELETE',JSON.stringify({prefixes:[filename]}),'application/json')).ok,'admin file deletion');assert.ok(!(await st(a,read)).ok,'file deleted');
  await assert.rejects(rpc(b,'delete_trip',{id,revision:1,confirmation:'DELETE '+id.slice(-8)}),/TB_FORBIDDEN/);assert.equal((await rpc(b,'save',{id,revision:1,data})).revision,2);await assert.rejects(rpc(a,'save',{id,revision:1,data}),/TB_CONFLICT/);
  const rev=await rpc(a,'invite',{id,email:b.user.email,role:'editor'});const m=await rpc(a,'manage',{id});const i=m.invites.find(x=>x.email===b.user.email);await rpc(a,'revoke',{id,target:i.id});await assert.rejects(rpc(b,'accept',{token:rev.token}),/TB_INVITE_INVALID/);
  await rpc(a,'member_role',{id,target:b.user.id,role:'viewer'});await assert.rejects(rpc(b,'save',{id,revision:2,data}),/TB_FORBIDDEN/);await rpc(a,'remove',{id,target:b.user.id});await assert.rejects(rpc(b,'get',{id}),/TB_FORBIDDEN/);

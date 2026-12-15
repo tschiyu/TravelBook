@@ -1,152 +1,43 @@
-# TravelBook 旅伴｜V0.4.0
+# TravelBook 旅伴 | V0.5.0
 
-手機優先的家庭旅遊小冊。第一個旅程：JEJU 2027，2027/04/28–05/02，7 大 1 小，自駕五天四夜。本機模式不需 npm、API Key 或後端；雲端模式需一次性設定 Supabase。
-
-> **V0.4 智慧行程及旅程管理**：保留 V0.1 的本機資料及 JSON 格式，登入後可建立雲端副本、邀請家人及分配角色。請先完成 `CLOUD_V0.4.md` 中的 Supabase 設定、版本遷移與實際權限驗收；未設定時僅能使用本機模式。不得上傳個資、備份或管理金鑰至公開 GitHub。
+濟州島家庭旅行（2027/04/28–05/02，7 大 1 小）手機優先小冊。**網站 V0.5.0 / DB API V1 / Data Schema 1**。本機版可獨立使用；雲端為私人旅程。V0.5 首次需要資料庫遷移，後續相容前端版本不用新增 SQL。
 
 ## 1. 功能
+- V0.1–V0.4 保留：首頁、每日行程（收藏、投票、順序、手動車程、NAVER Map）、多幣記帳、家庭分帳、還款、伴手禮、交通住宿、待辦、JSON/CSV、私人雲端旅程、邀請與權限、旅程刪除。
+- 更多 → 旅遊工具：獨立 HTML 離線小冊、列印版（瀏覽器另存 PDF）、Open-Meteo 濟州市 16 日預報、私人照片/收據/PDF 上傳、下載及刪除。天氣超出可預報期限時顯示近期天氣，不捏造旅遊日期預報。天氣 API 使用非商業方案；商用需另確認授權。
+- 小冊不含帳務、登入資訊及私人附件，但含旅程與住宿地址；請私下保存。HTML 是靜態快照，不會自動同步。地圖需網路。手機列印／PDF 操作視瀏覽器而異。
+- 私人檔案以雲端 Storage 儲存，無公開網址。Admin / Editor 可上傳；Viewer 可讀取；Admin 可永久刪除。每檔 10 MB，JPEG / PNG / WebP / PDF；檔案名稱會轉成 ASCII 安全名稱，中文可能成為底線。尚未支援行程/收據逐筆附件關聯、圖片內嵌預覽或本機檔案上傳。旅程刪除前先由 Admin 清空私人檔案。JSON 不包含附件，需分別下載。不要將護照、信用卡、密碼等不必要資訊上傳；已下載的檔案無法遠端撤回。
+- V0.5 仍限定 JEJU 2027 的五天及 8 位旅客，航班固定，日期及人數一般化留待後版。未知 JSON 欄位在正常編輯時保留，缺少的舊版收藏/還款/家庭欄位讀取時補預設值；不相容 schema 拒絕。雲端仍是整份 JSON + revision，非欄位即時合併。
 
-- 首頁：出發倒數（韓國時區）、費用及準備進度、快速入口。
-- 行程：五日切換、新增／編輯／刪除、上下排序、跨日、時間／停留／車程／韓文名稱／地址／狀態。
-- 地圖：NAVER 網頁搜尋或分享連結、App 搜尋；填入已確認座標後提供 App 自駕導航。
-- 記帳：TWD/KRW、手動匯率（1 原幣 = 多少 TWD）、付款人、指定分攤成員、成人／家庭快速選取、均分／整數權重／指定台幣金額、個人分攤預覽、付款方式、收據編號與私人 HTTPS 連結、日期及關鍵字篩選、還款台帳、結算及 CSV。只計算實際登錄支出，不將購物清單自動計入。
-- 伴手禮：景點關聯、數量、單價、購買人、送禮／代購對象、購買狀態，可轉為待確認的記帳表單。
-- 交通住宿：預載兩段航班、可編輯住宿租車、外部旅遊工具。
-- 行前清單：完成狀態、負責人、期限。
-- 設定：旅程名稱、預算、8 位成員顯示名稱、JSON 備份與還原、更新檢查、列印目前頁面。
-- PWA：HTTPS 或 localhost 支援安裝及網站資源離線快取；不保證外部地圖離線可用。
+## 2. 本機執行
+1. 解壓縮完整 ZIP 到新目錄，先不要覆蓋 Git 工作目錄。安裝 Python 3（https://www.python.org/downloads/，Windows 建議 Python Launcher）。
+2. Windows 雙擊 `start.bat`；macOS/Linux 使用 `./start.sh`。啟動器會在缺少時從 `cloud-config.example.js` 產生空 `cloud-config.js`，不覆蓋既有設定。
+3. 開啟 http://localhost:8000/ 。停止：Ctrl+C。或手動複製 config 範例後執行 `py -3 -m http.server 8000 --bind 127.0.0.1`。
+4. 不建議直接雙擊 index.html（file:// 的儲存與 PWA 行為不同）。不同瀏覽器、網域、連接埠的本機資料獨立。首次連網完成快取；離線前測試飛航模式及下載小冊。雲端離線不允許寫入，重新開啟不會自動載入私人雲端資料。
 
-## V0.4 新功能
-- 更多 → 景點收藏：新增、修改、移除候選景點，記錄每位旅客的意願（共同編輯者可代填），依票數排序；選擇日期後排入每日行程。每日行程亦可按「☆ 收藏」複製到候選清單。加入後為獨立副本，修改不互相覆蓋。既有行程不會自動變成收藏。
-- 景點及行程支援 HTTPS 照片連結；點擊才開啟外部照片頁，不上傳圖片，也不在背景載入遠端照片。
-- 每日路線總覽：依手動順序列出站點、停留與車程分鐘、未填筆數及相鄰行程可能重疊提示。填入至少兩個有效座標後顯示相對位置及直線示意（非道路或地圖底圖）。地圖／導航逐站開啟 NAVER；車程手動輸入，無即時路線 API。
-- 桌面可拖曳同日行程卡片排序；手機使用上下箭頭，跨日請編輯日期。
-- 我的雲端旅程：顯示 ID 末 8 碼、日期、版本、更新時間、目前使用中標記。可單獨匯出備份；僅建立者 Admin 可永久刪除。請先確認並備份指定旅程，再輸入畫面提示的 DELETE + ID 末 8 碼。刪除包含所有旅程資料、權限、邀請，不會刪除帳號、其他旅程或本機資料；刪除目前旅程會切回本機。若 revision 改變，拒絕刪除並重新確認。不要直接依同名判斷哪筆應刪。
-- 雲端建立同名旅程時會提示先檢查既有旅程。保留原本資料格式；新增欄位可選，舊備份可讀。
+## 3. 現有網站更新（推薦自動部署）
+**先讀 CLOUD_V0.5.md。** 既有 V0.2–V0.4 Supabase 可直接升級 DB API V1，不用逐版執行舊 SQL；先備份並停止成員修改。不要再次執行歷史 migration。
 
-## 2. Windows 本機安裝及執行
+一次性設定：現有 GitHub Repository → Settings → Secrets and variables → Actions → Secret `SUPABASE_DB_URL`（Supabase Connect → Session pooler，port 5432，密碼正確 URL encode，sslmode=require）。Variables 新增 `TB_AUTO_DEPLOY=true`；Settings → Pages → Source 選 GitHub Actions。Secrets 不要傳給 ChatGPT、放入程式碼或公開 GitHub。維持原本 `cloud-config.js`（Project URL + Publishable Key/anon Key），勿加入 secret/service_role/DB password。詳細步驟、備援及安全注意事項見 CLOUD_V0.5.md。
 
-1. 下載完整 ZIP，解壓縮到例如 `C:\TravelBook`，保留資料夾內的所有檔案。
-2. 若未安裝 Python 3，到 https://www.python.org/downloads/ 下載，安裝時勾選 Add Python to PATH。
-3. 開啟解壓後的 `start.bat`（或開啟 CMD，切換到有 `index.html` 的目錄，執行 `py -3 -m http.server 8000 --bind 127.0.0.1`）。
-4. 瀏覽器輸入 `http://localhost:8000/`。保持 CMD 視窗執行，按 Ctrl+C 可停止。
-5. macOS/Linux 可使用 `./start.sh` 或 `python3 -m http.server 8000 --bind 127.0.0.1`。
+從**新解壓縮目錄**雙擊 `update.bat`，預設目標 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，按提示確認目錄、pull、檔案差異、commit/push。要求乾淨 main 分支，不 force push、不碰 .git 或 cloud-config.js；只 stage 清單中的發布檔案。若不想執行 commit/push 可在提示輸入 N。請先審閱完整 staged diff，不要只看檔案數；不支援自動還原本機改動。
 
-不要直接雙擊 index.html 使用 file://：各瀏覽器的本機儲存行為可能不同，且不支援 Service Worker。不同網域、連接埠、瀏覽器的資料各自獨立，切換前請先備份。啟動工具僅綁定 localhost，不會公開本機檔案至區域網路。
+手動方式：先 `git status`、`git pull --ff-only origin main`，再將 ZIP 的內部發布檔案（包含隱藏的 `.github`、`.nojekyll`）覆蓋至 Git 工作目錄。本 ZIP 刻意不提供 `cloud-config.js`，只提供 example，避免覆蓋設定；新專案才從 example 複製並填入公開配置。確認無私人備份及金鑰，再 `git add` 已審核的檔案、`git diff --cached`、`git commit -m "Release TravelBook V0.5.0"`、`git push origin main`。
 
-## 3. GitHub Pages 部署（不需建置工具）
+GitHub Actions → TravelBook gated deployment：測試 → 準備靜態網站白名單 artifact → SQL migration ledger → Pages deploy。SQL 或測試失敗時不發布新網站；但 DB 成功後若 Pages 部署失敗，第一次升級可能暫時無法登入舊版，需重跑同一個 workflow（migration 已完成則跳過）。不要直接降版。
 
-### 網頁上傳方式
+相容的後續版本不需要新增 migration；已執行檔案保留且不可修改，未來新增 migration 使用新的 14 碼時間戳名稱，系統只執行尚未登錄的檔案。
 
-1. 登入 GitHub：https://github.com/new 。建立 `TravelBook` repository，使用 Public（免費 Pages 的常用方式）；公開的只有程式及匿名範例資料。
-2. 將解壓縮後的 **內部檔案與 assets 資料夾** 上傳到 repository 根目錄，不要把 ZIP 或外層 `TravelBook_V0.4` 資料夾當作網站入口。確認根目錄有 `index.html`、`style.css`、`core.js`、`app.js`、`sw.js`、`manifest.webmanifest` 及 `assets/`。另外在 GitHub 建立空檔 `.nojekyll`（若未上傳）。
-3. Commit changes 到 `main`。
-4. Settings → Pages → Build and deployment → Source 選 Deploy from a branch → Branch 選 `main`、`/(root)` → Save。
-5. 到 Actions / Settings → Pages 確認部署成功。實際網址以 Pages 顯示為準；若帳號為 `tschiyu`，一般為 `https://tschiyu.github.io/TravelBook/`。
-6. 首次進入網站、確認行程及版本，再分享給家人。設定雲端後才可共同編輯。
+## 4. 不設定 GitHub Secret 的替代方案
+繼續使用原本 Pages 的 Deploy from a branch（main / root），不要啟用 TB_AUTO_DEPLOY。先於 Supabase SQL Editor 執行 `supabase/migrate_to_api_v1.sql`（既有 V0.2–V0.4）或 `supabase/setup.sql`（新專案），兩份內容相同，選一份。確認成功才 Push 新版。後續無新 migration 的版本直接 push 即可。有新的 DB 功能仍需手動執行相應 SQL，這個模式不會阻擋 Pages 的自動發布。
 
-### Git 指令方式（首次建立空 repository；已部署請使用下方進版方式）
+## 5. 全新部署／共同編輯
+新建 GitHub repo（Public Pages 只公開匿名範例程式碼），根目錄保留 index.html。新 Supabase Project 設定及帳號/SMTP/邀請流程見 CLOUD_V0.5.md。既有旅程、帳號及邀請不需要重建。家人共用網站但各自登入，不需要 GitHub 帳號。管理者可在「更多 → 共同編輯」選旅程、邀請指定 Email、修改權限。請勿再次將本機建立成同名雲端旅程。刪除旅程前備份、核對 ID 與成員及清空私人附件。
 
-在 ZIP 解壓後的內部資料夾執行，先安裝 Git：https://git-scm.com/ 。
+網站 https://tschiyu.github.io/TravelBook/ ，設定 → 檢查網站更新，確定所有成員升級 V0.5.0；iOS Safari 分享 → 加入主畫面、Android Chrome 選單 → 安裝應用程式（依平台支援）。
 
-```sh
-git init -b main
-git add .
-git commit -m "Release TravelBook V0.4.0"
-git remote add origin https://github.com/YOUR_USERNAME/TravelBook.git
-git push -u origin main
-```
+## 6. 開發與驗證
+無 npm 依賴。Node 22 執行 `node tests/core.test.js`、`node tests/finance.test.js`、`node tests/planner.test.js`、`node tests/render.test.js`、`node tests/cloud.test.js`、`node tests/tools.test.js`。Python `python -m unittest discover -s tests -p "test_*.py"`。`tests/cloud_live.test.js` 只在專用測試 Supabase 與三個測試帳號執行（見檔首環境變數；會建立/刪除測試資料）。不得使用正式旅程測試刪除。`TEST_REPORT.md` 列出尚待真實驗收項目。
 
-將 YOUR_USERNAME 換成自己的 GitHub 名稱。如果 repository 已有內容，先 clone 並將新檔案複製進去；不要使用 force push。建議 `git config pull.ff only`。後續更新先 fetch/pull，比對差異，確認後 commit、push。
-
-官方說明：https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-
-## 4. 手機使用
-
-- iPhone：Safari 開啟已部署的 HTTPS 網址 → 分享 → 加入主畫面（依 iOS 版本介面為準）。
-- Android：Chrome 開啟 HTTPS 網址 → 選單 → 安裝應用程式或加入主畫面（依瀏覽器支援）。
-- 首次須連網讓網站完成快取；飛航模式前先實測重新開啟。離線資料不會自動雲端備份。
-- 若有新版：設定 → 檢查網站更新；待新版 Service Worker 就緒後確認重新載入。開發者更新檔案時必須同步更新 `sw.js` 的 CACHE 版本與 `core.js` 的 VERSION。
-
-## 5. 日常維護及分享
-
-| 需求 | 操作 |
-|---|---|
-| 加景點 | 行程 → 選日期 → 新增；使用上下箭頭排序，編輯日期跨日 |
-| 景點導航 | 填韓文名稱／分享網址；如已核對經緯度可直接啟動 NAVER App 導航 |
-| 新增旅費 | 記帳 → 新增，指定付款人及分攤成員；KRW 請填實際匯率 |
-| 記伴手禮 | 在行程卡片點「＋伴手禮」，或在購物頁新增 |
-| 購物轉記帳 | 伴手禮 → 建立記帳，檢查金額與分攤後才儲存；避免重複登錄 |
-| 變更成員顯示名稱 | 設定 → 旅遊成員 → 編輯 |
-| 備份 | 設定 → 匯出 JSON，放在私人雲端資料夾或本機 |
-| 換手機／部署後搬移 | 舊裝置匯出 JSON，新裝置開啟網站 → 匯入 JSON |
-| 邀請家人 | 共同編輯 → 登入 → 建立私人旅程 → 填寫 Email 與角色 → 複製邀請連結 |
-| 印出 | 設定中的列印只印目前頁面；也可直接使用瀏覽器列印當前行程 |
-
-匯入會取代全部本機資料，先確認備份；正常匯入前會嘗試下載現有備份。不要使用多人各自編輯再互相覆蓋的方式做共同記帳。本機模式無法合併衝突；雲端模式採 revision 檢查，不會自動合併。請勿在多個分頁同時編輯，以免最後寫入覆蓋較早的修改。
-
-## 5.1 進階記帳操作（V0.3）
-
-1. 設定 → 旅遊成員 → 編輯 → 家庭群組，同一家庭填相同名稱。家庭僅供分攤快速選取和淨額統計，仍按個人結算。
-2. 記帳 → 新增，輸入原幣金額、匯率、付款人、付款方式，選均分、整數權重或指定台幣金額。可多次勾選個人；家庭快速鍵會取代目前選取。權重例：成人 2、兒童 1。指定金額加總必須等於台幣換算後總額。預覽顯示每人分攤。
-3. 實際匯款後，從建議轉帳點「登錄還款」，或自行新增還款。填實際日期及金額，可部分還款；轉帳不是額外旅遊支出。錯誤可編輯或刪除；超額還款可能反向產生應收款，請核對。
-4. 消費明細可展開個人分攤、按類別/日期/關鍵字篩選。結算仍以全部支出為準。匯出消費及結算兩種 CSV。
-5. 收據支援編號、備註與私人 HTTPS 連結，請自行在私人 Drive 等處儲存照片並只分享給必要成員。未支援直接上傳照片；連結不代表存取權限已設定，請勿貼公開個資或包含密碼/存取 token 的網址。
-
-V0.1/V0.2 schema:1 備份可直接讀取：沒有新欄位時視為均分、無家庭群組、無還款。V0.4 備份不要匯入舊版使用，舊版無法正確計算權重與還款。雲端 migration 不會改寫既有旅程或帳號。
-
-## 6. 初始資料與核對
-
-- IT632 04/28 台中 07:00 → 濟州 10:00，NT$49,992。
-- IT633 05/02 濟州 20:15 → 台中 21:30，NT$57,103。
-- 合計 NT$107,095；7 大 1 小，每人每段託運 20 kg。以上來自使用者提供的訂購畫面，未向航空公司重新核對。
-- 機票預載一筆金額，付款人未指定，因此不計入結算；分攤初始選擇 8 人均分，請修改為實際付款及分攤安排。換算至整元後，尾數依分攤清單順序分配，總和守恆。
-- 住宿 Summer’s home、九人座租車及候選景點皆待確認；未預填未驗證的地圖座標、票價、營業時間或租車價格。
-- 航班卡片及旅遊日期是此旅程固定顯示，若航班變更須調整 `app.js` 的 flightCard、`core.js` 的預設資料與現有行程/記帳；V0.4 可選擇多個雲端副本，但仍限 JEJU 2027 固定日期及八位分帳成員。
-- 未放入訂位代號、真實姓名、座位或憑證；成員可在本機改暱稱。
-
-NAVER 官方 App URL Scheme：https://guide.ncloud-docs.com/docs/en/application-maps-url-scheme-vpc 。網頁搜尋入口及真機 App 開啟須在實際裝置確認；導航前先核對地點及座標。
-
-## 7. 雲端部署（V0.4）與現有 GitHub 更新
-
-完整逐步設定請見 [CLOUD_V0.4.md](CLOUD_V0.4.md)。先在舊版匯出本機及各雲端旅程 JSON，另備份現有 `cloud-config.js`。已執行 V0.2 或 V0.3 setup/migration 的專案只執行 `supabase/migrate_v0.3_to_v0.4.sql`；未建資料庫才執行新版 `supabase/setup.sql`。Migration 後舊版雲端客戶端會被拒絕，請安排所有成員停止修改、同步更新。只用本機模式則不需 SQL。完成後將 V0.4 專案檔案覆蓋現有 Git 工作目錄並還原既有公開 config。不要刪除 `.git`，不要重建 origin。
-
-```cmd
-cd /d D:\_GitHub_Owner_WorkSpace\_TravelBook_Github
-git status
-git pull --ff-only origin main
-```
-
-此時再複製 V0.4 ZIP 內部檔案到此目錄（保留 `.git`），填好公開的 cloud-config.js，檢查：
-
-```cmd
-git status
-git diff --stat
-git add .
-git diff --cached --stat
-git commit -m "Release TravelBook V0.4.0"
-git push origin main
-```
-
-Pages 維持 main / root，不需重設。Actions 成功後開啟 https://tschiyu.github.io/TravelBook/，設定 → 檢查網站更新，確認版本 V0.4.0。若只有 config 變動也要改 `sw.js` 的 CACHE 字串，例如 `travelbook-v0.4.0-config2`，讓 PWA 取得新設定。
-
-## 8. 開發者及驗收
-
-```text
-index.html          網頁入口、版面、對話框
-style.css           手機／電腦響應式設計
-core.js             初始資料、驗證、結算、導航及匯出
-app.js              UI、表單及資料存取
-cloud-config.js     Supabase 公開端點及 publishable key
-cloud.js            Auth / RPC REST client
-cloud-ui.js         登入、邀請、同步、權限介面
-supabase/setup.sql  一次性資料庫 migration
-sw.js               PWA 離線快取與更新
-manifest.webmanifest PWA 定義
-assets/             本機原創向量插畫及 App 圖示
-start.bat / start.sh 本機啟動工具
-tests/              核心測試、DOM double 測試、瀏覽器驗收腳本
-```
-
-安裝 Node.js 18+（僅測試需要），執行 `node tests/core.test.js`、`node tests/finance.test.js
-node tests/planner.test.js`、`node tests/render.test.js`、`node tests/cloud.test.js`、`node --check app.js`、`node --check sw.js`。瀏覽器測試：安裝 Python playwright、`playwright install chromium`，另一視窗執行 `python -m http.server 8765 --bind 127.0.0.1`，再執行 `python tests/browser_smoke.py`。詳細結果及待驗證項目見 `TEST_REPORT.md`。
+## 7. 安全及維護
+公開 repository 不得存個人 JSON、HTML 小冊、收據、照片、訂位代號、管理金鑰、DB URI。雲端 RPC、Storage RLS、已驗證 Email、revision 仍為授權邊界；勿以放寬權限解決版本錯誤。首次完成 migration 後請測試 Admin / Editor / Viewer / 非成員；若專案曾有其他寬鬆 Storage RLS policy，必須審查（PostgreSQL permissive policies 可合併授權）。雲端服務容量、暫停、備份及方案限制以 Supabase Dashboard 最新資訊為準。已套用 SQL 不得修改；新增資料 schema 不相容時須新增 API 能力及版本，而非強制綁 APP 版本。正式行前重新驗證 PWA、下載小冊與附件、備份 JSON。
