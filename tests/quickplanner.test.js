@@ -1,0 +1,5 @@
+const C=require('../core.js'),assert=require('node:assert/strict');
+const s=C.seed(),d=C.days(s)[0],rows=s.events.filter(e=>e.date===d);Object.assign(rows[0],{lat:'33.50',lng:'126.50'});Object.assign(rows[1],{lat:'33.51',lng:'126.51'});Object.assign(rows[2],{lat:'33.52',lng:'126.52',drive:'10',distance:'3'});s.expenses[0].event=rows[1].id;
+assert.equal(C.pendingRoadLegs(rows).length,1);C.deletePlannerStop(s,rows[1].id);assert.equal(s.expenses[0].event,'');assert.equal(C.summary(s).total,107095);assert.equal(rows[2].drive,'');assert.equal(rows[2].distance,'');assert.equal(C.pendingRoadLegs(s.events.filter(e=>e.date===d)).length,1);C.validate(s);
+const result=C.pickerCandidates({query:{pages:{1:{pageid:1,title:'景點',coordinates:[{lat:33.5,lon:126.5,primary:''}]},2:{pageid:2,title:'未定位'},3:{pageid:3,title:'無效座標',coordinates:[{lat:999,lon:1}]}}}});assert.equal(result.length,1);assert.equal(result[0].lat,'33.5');assert.equal(result[0].id,'wiki-1');
+console.log('PASS: adjacent route recalculation, expense preservation, coordinate validation, eligible road legs');

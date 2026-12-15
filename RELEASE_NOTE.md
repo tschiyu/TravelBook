@@ -1,22 +1,12 @@
-# TravelBook V1.4.0 — Travel Mode
+# TravelBook V1.4.1 — Quick Itinerary & Route Planning
 
-## Release changes
-- Added a travel-day mode with date selection, next-stop display, navigation, shopping DM and quick expense entry.
-- Added temporary personal completion checkmarks; shared itinerary state is unchanged.
-- Integrated travel library, interactive map, place details and shopping cards in one release.
+- Added a floating quick-add menu: map selection, regional search, and favorites.
+- Added coordinate-backed Wikipedia search and nearby map discovery with explicit user confirmation.
+- Added visible stop deletion with preservation of related expense/shopping records and recalculation of the affected next leg.
+- Added automatic coordinate-based distance/time estimates and one-click batched OSRM road queries (up to 8 eligible legs).
+- Added direct access to per-leg transportation settings and navigation.
+- Retained free service architecture, GitHub safe synchronization, and all six historical migrations.
 
-## Cumulative features
-- 旅程列表與範本
-- 互動地圖與景點資料
-- 景點詳情與購物 DM
-- 旅遊規劃與旅途中模式
+APP 1.4.1 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new SQL migration or paid API required.
 
-## Compatibility
-- APP 1.4.0 / DB API 1 / Schema 2 / Sync 1 / Media 1.
-- No new SQL migration or cloud configuration; all six historical migrations remain unchanged.
-- No new paid API or subscription; public services remain subject to availability and usage policies.
-- Preserved safe GitHub synchronization and UTF-8 updater.
-
-## Validation
-- 19 JavaScript regression suites; 26 Python tests; inline Chromium at 320 / 390 / 1280 px.
-- Live Supabase, GitHub Actions, external providers and native mobile PWA acceptance remain pending.
+Limitations: Wikipedia has incomplete POI coverage; actual road requests require consent and use public service limits. Transit is approximate; live traffic and real alternative routes are not provided. Live external service and native mobile PWA acceptance remain pending.
