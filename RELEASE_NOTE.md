@@ -1,11 +1,10 @@
-# TravelBook V1.5.5 — Appearance, Daily Flow & User Guide
+# TravelBook V1.5.6 — Smart Route & Weather Cover
 
-- Added Light, Dark and System appearance preferences saved per device.
-- Added image selection, crop and preview to new-trip creation.
-- Added dedicated Open-Meteo city geocoding and country-based city shortcuts (including Jeju, Seoul and Busan).
-- Connected consecutive located itinerary stops on the live map: solid verified road geometry, dashed order-only links when routing is unavailable. No offline distance approximation.
-- Added a compact daily itinerary flow view with stop times, durations and available transportation details.
-- Added a top-right help link and bundled six-page Traditional Chinese PDF user guide.
-- Preserved free services, Git safe synchronization, existing data schema and six SQL migrations. No new SQL, secrets or paid API.
+- Automatic road routing after one-time opt-in per trip/device: adjacent located stops, default driving, walking supported. Reuses matching results and preserves manual overrides; refreshes changed legs while the active day is open. No offline approximations or paid routing APIs.
+- Redesigned daily flow with a visual timeline, stop categories, start/end labels, distances, travel times and known stay totals.
+- Added current weather icon, Celsius temperature, city and local data timestamp to the trip cover using Open-Meteo. Current conditions are not a future travel forecast.
+- Redesigned eight-page Traditional Chinese illustrated user guide, accessible from the existing ? icon.
+- Simplified update.bat to GitHub working directory + one Y confirmation; automatically syncs, validates, copies, removes only known obsolete tracked files, commits, pushes and verifies. Sync-only remains available via --sync-only. All safety checks and UTF-8 support retained.
+- No new SQL migrations, secrets, API keys or paid services. Existing data schema and cloud configuration preserved.
 
-Validation: 23 JavaScript suites, 26 Python tests and targeted Chromium UI tests at 320/390/430/768/1280 px. External services mocked; production cloud, live map/forecast and iPhone acceptance pending.
+Validation: automated JavaScript/Python regression and targeted Chromium tests. External services mocked; live GitHub/Supabase, Windows BAT and iOS/Android acceptance pending.

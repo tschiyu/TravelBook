@@ -2,11 +2,11 @@
 from pathlib import Path
 import argparse, re, subprocess, sys, shutil
 from urllib.parse import urlsplit
-VERSION="1.5.5"
+VERSION="1.5.6"
 ROOT=Path(__file__).resolve().parents[1]
 DEFAULT=r'D:\_GitHub_Owner_WorkSpace\_TravelBook_Github'
 TOP=['index.html','style.css','core.js','app.js','planner.js','tools.js','assistant.js','sync.js','media.js','cloud.js','cloud-ui.js','cloud-config.example.js','sw.js','manifest.webmanifest','.nojekyll','.gitignore','start.bat','start.sh','update.bat','README.md','CLOUD.md','DEPLOYMENT.md','.gitattributes','RELEASE_NOTE.md','TEST_REPORT.md']
-FILES=['assets/TravelBook_User_Guide.pdf','tests/daily_flow.test.js','tests/daily_flow_browser.py','tests/appearance_weather_browser.py','tests/prep_search.test.js','tests/prep_search_browser.py','tests/expense_browser.py','tests/photon.test.js','tests/photon_browser.py','tests/demo_browser.py','tests/quickplanner.test.js','tests/v121.test.js','supabase/migrations/20261215000600_disable_paid_dm.sql','supabase/migrations/20261215000500_dm_quota.sql','tests/location_dm.test.js','tests/illustrated.test.js','tests/mapstudio.test.js','tests/booklet.test.js','tests/route_online.test.js','tests/roadbook.test.js','tests/release.test.js','tests/release_browser.py','assets/icon.svg','assets/icon-maskable-512.png','assets/apple-touch-icon.png','assets/icon-192.png', 'tests/currency.test.js','tests/test_update.py', 'assets/icon-512.png', 'assets/jeju.svg', 'tests/browser_smoke.py', 'tests/cloud.test.js', 'tests/cloud_live.test.js', 'tests/core.test.js', 'tests/finance.test.js', 'tests/planner.test.js', 'tests/render.test.js', 'tests/test_migrate.py', 'tests/tools.test.js','tests/multitrip.test.js','tests/assistant.test.js','tests/sync.test.js','tests/media.test.js','tests/media_browser.py','supabase/migrations/20261215000400_media_v1.sql','supabase/migrations/20261215000300_sync_v1.sql','tests/schema1.json','supabase/migrations/20261215000200_schema_v2.sql', 'supabase/migrations/20261215000100_api_v1.sql', 'scripts/check-config.js', 'scripts/migrate.py', 'scripts/update.py', '.github/workflows/deploy.yml']
+FILES=['tests/smart_route_browser.py','assets/TravelBook_User_Guide.pdf','tests/daily_flow.test.js','tests/daily_flow_browser.py','tests/appearance_weather_browser.py','tests/prep_search.test.js','tests/prep_search_browser.py','tests/expense_browser.py','tests/photon.test.js','tests/photon_browser.py','tests/demo_browser.py','tests/quickplanner.test.js','tests/v121.test.js','supabase/migrations/20261215000600_disable_paid_dm.sql','supabase/migrations/20261215000500_dm_quota.sql','tests/location_dm.test.js','tests/illustrated.test.js','tests/mapstudio.test.js','tests/booklet.test.js','tests/route_online.test.js','tests/roadbook.test.js','tests/release.test.js','tests/release_browser.py','assets/icon.svg','assets/icon-maskable-512.png','assets/apple-touch-icon.png','assets/icon-192.png', 'tests/currency.test.js','tests/test_update.py', 'assets/icon-512.png', 'assets/jeju.svg', 'tests/browser_smoke.py', 'tests/cloud.test.js', 'tests/cloud_live.test.js', 'tests/core.test.js', 'tests/finance.test.js', 'tests/planner.test.js', 'tests/render.test.js', 'tests/test_migrate.py', 'tests/tools.test.js','tests/multitrip.test.js','tests/assistant.test.js','tests/sync.test.js','tests/media.test.js','tests/media_browser.py','supabase/migrations/20261215000400_media_v1.sql','supabase/migrations/20261215000300_sync_v1.sql','tests/schema1.json','supabase/migrations/20261215000200_schema_v2.sql', 'supabase/migrations/20261215000100_api_v1.sql', 'scripts/check-config.js', 'scripts/migrate.py', 'scripts/update.py', '.github/workflows/deploy.yml']
 OBSOLETE=['public-config.js','scripts/public-config.js','supabase/config.toml','supabase/functions/travelbook-dm/index.ts','tests/v120.test.js','CLOUD_V0.2.md', 'CLOUD_V0.3.md', 'CLOUD_V0.4.md', 'CLOUD_V0.5.md', 'CLOUD_V0.6.md', 'CLOUD_V0.7.md', 'CLOUD_V0.8.md', 'CLOUD_V0.9.md', 'supabase/migrate_to_api_v1.sql', 'supabase/migrate_v0.2_to_v0.3.sql', 'supabase/migrate_v0.3_to_v0.4.sql', 'supabase/setup.sql']
 def cleanup_paths(tracked):
     return sorted(p for p in tracked if p in OBSOLETE or (p.startswith(('scripts/__pycache__/','tests/__pycache__/')) and p.endswith('.pyc')))
@@ -127,40 +127,38 @@ def main():
     parser.add_argument('target',nargs='?')
     parser.add_argument('--sync-only',action='store_true',help='Fetch and fast-forward only; never copy, commit or push')
     args=parser.parse_args()
-    target=Path(args.target or input(f'Git working directory [{DEFAULT}]: ').strip() or DEFAULT).resolve()
+    target=Path(args.target or input(f'Git working directory [{DEFAULT}]: ').strip().strip('"') or DEFAULT).resolve()
     if not (target/'.git').exists():raise UpdateError('Use an existing Git working directory.')
     repo=Repository(target)
     print('Target:',target,'\nOrigin:',visible_remote(repo.remote[0]))
     sync_only=args.sync_only
-    if not sync_only:
-        mode=input('Mode: [1] Sync + release  [2] Sync only  [Enter = 1]: ').strip() or '1'
-        if mode not in ('1','2'):raise UpdateError('Invalid mode.')
-        sync_only=mode=='2'
     if target==ROOT and not sync_only:raise UpdateError('Extract the ZIP into a separate directory before release mode.')
-    if input('Synchronize from origin/main now? [y/N] ').strip().lower()!='y':return 0
+    print('Plan:', 'Sync only' if sync_only else 'Sync -> verify -> copy -> clean known obsolete files -> commit -> push -> verify')
+    print('No force push, reset, stash or deletion of custom files. Any failed check stops.')
+    if input('Execute all steps? [y/N] ').strip().lower()!='y':return 0
     base=repo.sync()
     if sync_only:
         print('Sync only completed. No release files copied, committed or pushed.');return 0
+    print('[STEP] Verify release version, file list and migrations')
     paths=release_paths()
     tracked=preflight(repo,paths,base)
     print('Release:',VERSION,'| Remote base:',base)
-    if input('Copy verified release files to synchronized working tree? [y/N] ').strip().lower()!='y':return 0
     repo.equal(base)
+    print('[STEP] Copy verified release files')
     for rel in paths:
         dst=target/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/rel,dst)
     obsolete=cleanup_paths(tracked)
     if obsolete:
         print('Obsolete tracked files:');print('\n'.join('  DELETE '+p for p in obsolete))
-        if input('Remove these obsolete files from Git? [y/N] ').strip().lower()=='y':repo.git('rm','--',*obsolete,capture=False)
-        else:obsolete=[]
+        repo.git('rm','--',*obsolete,capture=False)
     unknown=sorted(tracked-set(OBSOLETE)-{p.as_posix() for p in paths}-{'cloud-config.js'}-set(obsolete))
     if unknown:print('Other tracked files retained:',', '.join(unknown))
     print('cloud-config.js preserved after sync (not overwritten by ZIP).')
     repo.git('status','--short',capture=False);repo.git('diff','--stat',capture=False)
-    if input('Stage release files and inspect staged changes? [y/N] ').strip().lower()!='y':return 0
+    ensure_remote(repo,base)
+    print('[STEP] Stage only release files and known obsolete deletions')
     repo.git('add','--',*[p.as_posix() for p in paths],capture=False)
     repo.git('diff','--cached','--stat',capture=False)
-    if input(f'Commit V{VERSION} and push main? [y/N] ').strip().lower()!='y':return 0
     repo.check_branch()
     if repo.head()!=base:raise UpdateError('Local HEAD changed during update.')
     allowed={p.as_posix() for p in paths}|set(obsolete)
@@ -169,11 +167,13 @@ def main():
         raise UpdateError('Unexpected staged, unstaged or untracked files; inspect working tree.')
     if not staged:print('No staged changes.');return 0
     ensure_remote(repo,base)
+    print('[STEP] Commit release')
     repo.git('commit','-m',f'Release TravelBook V{VERSION}',capture=False)
     commit=repo.head()
     if repo.git('rev-parse','HEAD^').strip()!=base:raise UpdateError('Unexpected commit parent; push stopped.')
     repo.clean();ensure_remote(repo,base)
     # Normal non-force push is the final defense against a concurrent forward update.
+    print('[STEP] Push without force')
     repo.git('-c','push.followTags=false','push','origin',commit+':refs/heads/main',capture=False)
     final=repo.fetch()
     if final!=commit:raise UpdateError('Push returned success but GitHub main changed again; synchronize/review before another release.')

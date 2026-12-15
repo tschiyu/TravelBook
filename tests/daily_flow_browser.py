@@ -25,7 +25,7 @@ with sync_playwright() as p:
         page.locator('[data-action=plan-view][data-id=flow]').click();page.locator('.flow-stop').first.wait_for()
         assert page.locator('.flow-stop').count()==page.evaluate("C.roadPlan(state.events.filter(e=>e.date===C.days(state)[day])).stops.length")
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V1.5.5_flow.png'),full_page=True)
+        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V1.5.6_flow.png'),full_page=True)
         page.locator('.flow-stop').first.click();page.wait_for_function("tab==='detail'")
         page.evaluate("setTab('itinerary');const rr=state.events.filter(e=>e.date===C.days(state)[day]);Object.assign(rr[0],{lat:'33.5',lng:'126.5'});Object.assign(rr[1],{lat:'33.6',lng:'126.6'});render()")
         page.locator('[data-action=plan-view][data-id=map]').click();page.wait_for_function("window.lastMapSource?.data?.features?.some(x=>x.properties.kind==='order')")
