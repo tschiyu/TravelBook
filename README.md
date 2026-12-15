@@ -8,9 +8,11 @@ TravelBook 是為自由行、家庭及朋友出遊設計的旅遊規劃工具。
 
 [**立即開啟 TravelBook**](https://tschiyu.github.io/TravelBook/)　·　[版本下載](https://github.com/tschiyu/TravelBook/releases)　·　[部署及維護教學](DEPLOYMENT.md)
 
-目前版本：**V0.9.0 RC** · 支援手機、平板及電腦瀏覽器。
+目前版本：**V0.10.0** · 支援手機、平板及電腦瀏覽器。
 
 ![旅行封面示意](assets/jeju.svg)
+
+V0.10 更新：新 App Icon、簡化首頁與底部導覽、依用途分組的更多功能、可展開的行程操作與記帳篩選，以及 12 種幣別的專屬金額符號（如 NT$、₩、¥、US$、€）。記帳原幣顯示對應符號，分帳與總額仍以台幣結算。
 
 ## 可以做什麼？
 
@@ -114,8 +116,8 @@ TravelBook 是為自由行、家庭及朋友出遊設計的旅遊規劃工具。
 | 文件 | 內容 |
 | --- | --- |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 本機啟動、首次架設、一鍵更新及問題排查 |
-| [CLOUD_V0.9.md](CLOUD_V0.9.md) | 本版圖片、雲端遷移及權限驗收 |
+| [CLOUD.md](CLOUD.md) | 雲端設定、圖片權限及同步驗收 |
 | [RELEASE_NOTE.md](RELEASE_NOTE.md) | 版本異動 |
 | [TEST_REPORT.md](TEST_REPORT.md) | 自動測試及尚待驗收的項目 |
 
-> TravelBook 是持續開發中的家庭旅遊工具。V0.9 RC 的正式雲端遷移與手機實機驗收仍待部署確認；請先用測試旅程確認協作及還原功能。
+> TravelBook 是持續開發中的家庭旅遊工具。V0.10 的正式雲端及手機實機驗收仍待部署確認；請先用測試旅程確認協作及還原功能。
