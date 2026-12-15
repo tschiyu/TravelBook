@@ -1,8 +1,8 @@
-# TravelBook 旅伴｜V0.1.0
+# TravelBook 旅伴｜V0.2.0
 
-手機優先的家庭旅遊小冊。第一個旅程：JEJU 2027，2027/04/28–05/02，7 大 1 小，自駕五天四夜。無需 npm、API Key 或後端即可使用。
+手機優先的家庭旅遊小冊。第一個旅程：JEJU 2027，2027/04/28–05/02，7 大 1 小，自駕五天四夜。本機模式不需 npm、API Key 或後端；雲端模式需一次性設定 Supabase。
 
-> **V0.1 是本機版**：分享 GitHub Pages 連結不等於分享資料或編輯權限。每個瀏覽器的資料獨立儲存，JSON 匯入為整份取代。V0.2 才會建置正式帳號、資料同步及權限控制。不得把訂位代號、旅客個資、收據、金鑰、個人備份上傳公開 GitHub。
+> **V0.2 新增私人雲端旅程**：保留 V0.1 的本機資料及 JSON 格式，登入後可建立雲端副本、邀請家人及分配角色。請先完成 `CLOUD_V0.2.md` 中的 Supabase 設定與實際權限驗收；未設定時僅能使用本機模式。不得上傳個資、備份或管理金鑰至公開 GitHub。
 
 ## 1. 功能
 
@@ -34,17 +34,17 @@
 2. 將解壓縮後的 **內部檔案與 assets 資料夾** 上傳到 repository 根目錄，不要把 ZIP 或外層 `TravelBook_V0.1` 資料夾當作網站入口。確認根目錄有 `index.html`、`style.css`、`core.js`、`app.js`、`sw.js`、`manifest.webmanifest` 及 `assets/`。另外在 GitHub 建立空檔 `.nojekyll`（若未上傳）。
 3. Commit changes 到 `main`。
 4. Settings → Pages → Build and deployment → Source 選 Deploy from a branch → Branch 選 `main`、`/(root)` → Save。
-5. 到 Actions / Settings → Pages 確認部署成功。實際網址以 Pages 顯示為準；若帳號為 `tschiyu`，一般為 `https://tschiyu.github.io/TravelBook/`（尚未建立）。
-6. 首次進入網站、確認行程及版本，再分享給家人。此版本各自存資料，不能即時共同編輯。
+5. 到 Actions / Settings → Pages 確認部署成功。實際網址以 Pages 顯示為準；若帳號為 `tschiyu`，一般為 `https://tschiyu.github.io/TravelBook/`。
+6. 首次進入網站、確認行程及版本，再分享給家人。設定雲端後才可共同編輯。
 
-### Git 指令方式（新建空 repository）
+### Git 指令方式（首次建立空 repository；已部署請使用下方進版方式）
 
 在 ZIP 解壓後的內部資料夾執行，先安裝 Git：https://git-scm.com/ 。
 
 ```sh
 git init -b main
 git add .
-git commit -m "Release TravelBook V0.1.0"
+git commit -m "Release TravelBook V0.2.0"
 git remote add origin https://github.com/YOUR_USERNAME/TravelBook.git
 git push -u origin main
 ```
@@ -72,10 +72,10 @@ git push -u origin main
 | 變更成員顯示名稱 | 設定 → 旅遊成員 → 編輯 |
 | 備份 | 設定 → 匯出 JSON，放在私人雲端資料夾或本機 |
 | 換手機／部署後搬移 | 舊裝置匯出 JSON，新裝置開啟網站 → 匯入 JSON |
-| 邀請家人（本版） | 分享網站網址，每人獨立操作；指定一位主編收集建議，更新主檔後再發 JSON |
+| 邀請家人 | 共同編輯 → 登入 → 建立私人旅程 → 填寫 Email 與角色 → 複製邀請連結 |
 | 印出 | 設定中的列印只印目前頁面；也可直接使用瀏覽器列印當前行程 |
 
-匯入會取代全部本機資料，先確認備份；正常匯入前會嘗試下載現有備份。不要使用多人各自編輯再互相覆蓋的方式做共同記帳。本版無法合併衝突。請勿在多個分頁同時編輯，以免最後寫入覆蓋較早的修改。
+匯入會取代全部本機資料，先確認備份；正常匯入前會嘗試下載現有備份。不要使用多人各自編輯再互相覆蓋的方式做共同記帳。本機模式無法合併衝突；雲端模式採 revision 檢查，不會自動合併。請勿在多個分頁同時編輯，以免最後寫入覆蓋較早的修改。
 
 ## 6. 初始資料與核對
 
@@ -84,14 +84,33 @@ git push -u origin main
 - 合計 NT$107,095；7 大 1 小，每人每段託運 20 kg。以上來自使用者提供的訂購畫面，未向航空公司重新核對。
 - 機票預載一筆金額，付款人未指定，因此不計入結算；分攤初始選擇 8 人均分，請修改為實際付款及分攤安排。換算至整元後，尾數依分攤清單順序分配，總和守恆。
 - 住宿 Summer’s home、九人座租車及候選景點皆待確認；未預填未驗證的地圖座標、票價、營業時間或租車價格。
-- 航班卡片及旅遊日期是此旅程固定顯示，若航班變更須調整 `app.js` 的 flightCard、`core.js` 的預設資料與現有行程/記帳；V0.1 不支援多旅程。
+- 航班卡片及旅遊日期是此旅程固定顯示，若航班變更須調整 `app.js` 的 flightCard、`core.js` 的預設資料與現有行程/記帳；V0.2 可選擇多個雲端副本，但仍限 JEJU 2027 固定日期及八位分帳成員。
 - 未放入訂位代號、真實姓名、座位或憑證；成員可在本機改暱稱。
 
 NAVER 官方 App URL Scheme：https://guide.ncloud-docs.com/docs/en/application-maps-url-scheme-vpc 。網頁搜尋入口及真機 App 開啟須在實際裝置確認；導航前先核對地點及座標。
 
-## 7. 下一版 V0.2：共同編輯與權限
+## 7. 雲端部署（V0.2）與現有 GitHub 更新
 
-詳細規劃見 `CLOUD_V0.2.md`。目前未開通 Supabase、未部署 GitHub 網站，沒有有效的共同編輯連結。不要以公開連結、前端隱藏按鈕或公開 JSON 檔案當成權限控制。
+完整逐步設定請見 [CLOUD_V0.2.md](CLOUD_V0.2.md)。先在舊版匯出 JSON，建立 Supabase、執行 `supabase/setup.sql`、設定 Auth 與 `cloud-config.js`；完成後再將 V0.2 專案檔案覆蓋現有 Git 工作目錄。不要刪除 `.git`，不要重建 origin。
+
+```cmd
+cd /d D:\_GitHub_Owner_WorkSpace\_TravelBook_Github
+git status
+git pull --ff-only origin main
+```
+
+此時再複製 V0.2 ZIP 內部檔案到此目錄（保留 `.git`），填好公開的 cloud-config.js，檢查：
+
+```cmd
+git status
+git diff --stat
+git add .
+git diff --cached --stat
+git commit -m "Release TravelBook V0.2.0"
+git push origin main
+```
+
+Pages 維持 main / root，不需重設。Actions 成功後開啟 https://tschiyu.github.io/TravelBook/，設定 → 檢查網站更新，確認版本 V0.2.0。若只有 config 變動也要改 `sw.js` 的 CACHE 字串，例如 `travelbook-v0.2.0-config2`，讓 PWA 取得新設定。
 
 ## 8. 開發者及驗收
 
@@ -99,7 +118,11 @@ NAVER 官方 App URL Scheme：https://guide.ncloud-docs.com/docs/en/application-
 index.html          網頁入口、版面、對話框
 style.css           手機／電腦響應式設計
 core.js             初始資料、驗證、結算、導航及匯出
-app.js              UI、表單及本機資料存取
+app.js              UI、表單及資料存取
+cloud-config.js     Supabase 公開端點及 publishable key
+cloud.js            Auth / RPC REST client
+cloud-ui.js         登入、邀請、同步、權限介面
+supabase/setup.sql  一次性資料庫 migration
 sw.js               PWA 離線快取與更新
 manifest.webmanifest PWA 定義
 assets/             本機原創向量插畫及 App 圖示
@@ -107,4 +130,4 @@ start.bat / start.sh 本機啟動工具
 tests/              核心測試、DOM double 測試、瀏覽器驗收腳本
 ```
 
-安裝 Node.js 18+（僅測試需要），執行 `node tests/core.test.js`、`node tests/render.test.js`、`node --check app.js`、`node --check sw.js`。瀏覽器測試：安裝 Python playwright、`playwright install chromium`，另一視窗執行 `python -m http.server 8765 --bind 127.0.0.1`，再執行 `python tests/browser_smoke.py`。詳細結果及待驗證項目見 `TEST_REPORT.md`。
+安裝 Node.js 18+（僅測試需要），執行 `node tests/core.test.js`、`node tests/render.test.js`、`node tests/cloud.test.js`、`node --check app.js`、`node --check sw.js`。瀏覽器測試：安裝 Python playwright、`playwright install chromium`，另一視窗執行 `python -m http.server 8765 --bind 127.0.0.1`，再執行 `python tests/browser_smoke.py`。詳細結果及待驗證項目見 `TEST_REPORT.md`。

@@ -6,3 +6,5 @@ TravelBook-expenses.csv
 .env.*
 __pycache__/
 *-preview.png
+
+TravelBook-unsaved-draft.json

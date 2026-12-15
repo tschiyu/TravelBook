@@ -1,31 +1,55 @@
-# V0.2 雲端協作設計（尚未實作）
+# TravelBook V0.2.0｜雲端部署及共同編輯
 
-## 架構
-GitHub Pages 靜態前端 + Supabase Auth + PostgreSQL + Row Level Security (RLS)。V0.1 `core.js` 的資料操作可重用，但同步需建立獨立 repository adapter，避免把 localStorage 當成共享資料庫。
+## 0. 本版範圍
+沿用 V0.1 schema:1、本機 storage key 及 JEJU 2027 資料；登入後將本機複製為雲端旅程。分帳的 8 人與登入帳號分離。每次儲存整份 JSON + revision（非逐欄同步）；約 15 秒輪詢，編輯中暫停讀取。衝突拒絕寫入，不自動合併；可下載未儲存草稿再手動重做，**不可直接把舊草稿整份匯入覆蓋他人更新**。離線僅可讀取目前頁面記憶體中的雲端內容，重新開啟沒有雲端快取；本機模式獨立。Session 在 sessionStorage，雲端旅程內容不寫入 localStorage。登出／撤銷後清除畫面，已下載的備份無法遠端收回。固定日期及航班尚未一般化，不支援照片上傳、Google OAuth、密碼重設 UI、完整離線編輯、Realtime WebSocket。
 
-## 資料表及關聯
-- trips(id, title, start_date, end_date, owner_id, revision)
-- trip_members(trip_id, user_id, role, status)：每個 Auth 使用者與旅程的角色關聯。
-- participants(id, trip_id, name, adult)：分帳成員與登入帳號分離，小朋友不必有帳號。
-- itinerary, expenses, expense_splits, shopping, tasks, travel_details：皆帶 trip_id，跨表關聯同時驗證 trip_id。保留 created_at/updated_at/updated_by/version。
-- invitations：僅儲存高熵 token 的雜湊、到期時間、使用次數、撤銷狀態與角色。以受保護的 server-side/RPC 驗證邀請，不能由用戶自行插入 membership。
+## 1. 先備份 V0.1
+開 https://tschiyu.github.io/TravelBook/ → 設定 → 匯出 JSON；保存在私人資料夾，不可上傳 GitHub。若各裝置都有不同修改，先由主編手動整合。
 
-## 權限矩陣
-| 操作 | Admin | Editor | Viewer |
-|---|---|---|---|
-| 瀏覽所屬旅程 | 是 | 是 | 是 |
-| 編輯行程、帳務、購物、待辦 | 是 | 是 | 否 |
-| 邀請／移除成員／角色設定 | 是 | 否 | 否 |
-| 刪除整個旅程 | 是（確認） | 否 | 否 |
+## 2. 建立 Supabase 專案（一次性）
+1. 前往 https://supabase.com/dashboard ，登入並建立專案（建議名稱 TravelBook，選鄰近台灣且可用的區域）。
+2. 設定高強度 Database Password，妥善保存，不必提供給 ChatGPT、家人或 GitHub。
+3. SQL Editor → New query → 開啟 ZIP 的 `supabase/setup.sql`，複製全部 SQL 執行（Run）。只執行一次，使用全新專案；失敗時確認 transaction 回滾及錯誤，不要重複建立或任意 DROP。應有 tb_trips、tb_members、tb_invites 及 tb_action RPC。
+4. 在 Project Settings / Connect / API Keys 取得 Project URL 及 **Publishable key**（`sb_publishable_...`；亦支援舊 anon JWT）。切勿使用 `sb_secret_`、`service_role`、DB 密碼。
+5. Authentication → URL Configuration：Site URL 設為 `https://tschiyu.github.io/TravelBook/`，Redirect URLs 允許完全相同網址；如需本機測試才另加 `http://localhost:8000/`。保持 Email provider 啟用、Confirm email 開啟，密碼最少 8 字元（可設更強）。
 
-RLS 每張表都啟用，預設拒絕；SELECT 檢查已接受會員，INSERT/UPDATE/DELETE 檢查 Admin/Editor 且新舊資料旅程一致。成員表的角色修改只由管理者的受控函式處理；禁止使用者自行提升角色。管理金鑰 service_role 僅存伺服器端，絕不可放進公開網站。若使用 Storage，採 private bucket 及相同旅程權限，不用公開 URL。前端可公開 publishable/anon key，但必須完成並驗證 RLS。
+## 3. 家庭成員帳號：二選一
+A. 建議正式家庭使用：設定 Custom SMTP（Authentication → Emails / SMTP；依 Dashboard 介面名稱而異），保留 Confirm email，再允許註冊。成員用自己的 Email 註冊、驗證、登入。官方預設 SMTP 僅支援組織團隊成員且限流，**不要為了寄信把家人加成 Supabase 組織管理者，不要關閉 Confirm email**。SMTP 官方指南：https://supabase.com/docs/guides/auth/auth-smtp
 
-## 交付流程
-1. 使用者建立 Supabase 專案及設定 Auth 登入方式，GitHub Pages 設定合法 redirect URL。
-2. 以 migration 建立表格、RLS policies、邀請流程及測試帳號；確認未登入、非成員、Viewer、Editor、Admin 權限差異。
-3. 前端增加登入、旅程選擇、邀請／撤銷介面；管理者匯入 V0.1 JSON 為私人旅程，經確認後提交。
-4. 實作 optimistic concurrency：更新需帶原 revision，衝突時重新載入並提示，不可靜默覆蓋；離線先採唯讀，日後再做佇列與合併。
-5. 邀請連結示意 `https://YOUR_USERNAME.github.io/TravelBook/?invite=TOKEN`；登入後驗證 token 才能加入。不是現有可使用的連結。
-6. 驗收：兩個不同帳號與裝置、同時修改、資料隔離、撤銷生效、過期 token、備份/還原、使用者刪除與退出旅程。
+B. 少量測試／家庭封閉帳號：由你在 Authentication → Users → Add user → Create new user 手動建立使用者，親自核對每個人的 Email，勾選 Auto Confirm User，使用各自唯一強密碼並以私人安全管道交付；可關閉公開註冊，保留 Confirm email。此方式不需寄註冊驗證信，但由管理者負責確認身分，密碼重設需透過 Supabase 管理流程／SMTP。本版 UI 的註冊按鈕在關閉註冊時會由 Auth 拒絕。請勿共用帳號或密碼。
 
-在上述驗收通過前，不宣稱具備多人共同編輯。若使用免費服務，部署時重新確認方案限制及暫停政策。
+## 4. 設定前端及 GitHub
+在現有 Git 工作目錄先 `git pull --ff-only origin main`，再覆蓋 ZIP 內部所有專案檔案（保留 .git）。編輯 cloud-config.js：
+
+```js
+window.TRAVELBOOK_CLOUD = {
+  url: 'https://YOUR_PROJECT_REF.supabase.co',
+  key: 'sb_publishable_YOUR_PUBLIC_KEY'
+};
+```
+
+公開 key 是給瀏覽器的識別金鑰，真正權限由 Auth + RPC + RLS 控制。將 `sw.js` 的 CACHE 版本改成未使用過的字串（若已上傳空設定版）。檢查 Git staged 檔案沒有任何個人資料、備份或私密金鑰，再 commit / push。GitHub Pages 維持原設定，不需重新建立。Actions 成功後到網站 → 設定 → 檢查網站更新，確認 V0.2.0。如遇快取問題，先備份本機資料，再清除 Service Worker 或使用無痕視窗驗證；不要直接清除全部網站資料。
+
+## 5. 建立 JEJU 2027 與邀請家人
+1. 原本的瀏覽器開啟 V0.2，確認 V0.1 資料仍在；若換裝置，先在本機模式匯入 JSON。
+2. 更多 → 共同編輯（電腦側邊欄直接進入）。以管理者帳號登入。
+3. 按「將本機資料建立為私人旅程」並確認；本機原資料不會被清除。只需建立一次；家人不應各自建立雲端副本。
+4. 在「邀請及管理成員」輸入家人的 Email，選編輯者或瀏覽者 → 產生邀請連結 → 複製，私下傳送 LINE。
+5. 家人開啟連結，用指定帳號登入 → 接受邀請。若註冊驗證後邀請消失，重新開啟原連結。邀請為一次性、7 日到期、Email 綁定；不能轉交別人。
+6. 管理者可變更 Editor/Viewer、移除成員、撤銷未使用邀請。登入後可從「我的雲端旅程」重新開啟；切回本機不會刪除雲端資料。
+
+## 6. 安全設計與限制
+三個資料表開 RLS 且拒絕 anon/authenticated 直接存取；唯一公開 RPC 僅授權 authenticated，SECURITY DEFINER 固定 search_path，明確檢查已確認 Email、auth.uid()、旅程角色；鎖定旅程 row 後再修改及驗證 revision。邀請 token 僅存 SHA-256 hash；以兩個隨機 UUID 形成 64 hex 字元。管理者為建立者，不支援轉移所有權；Editor 可以編輯整份旅程，Viewer 唯讀但可匯出；管理者可在 UI 匯入整份備份。由於是整份 JSON，受信任 Editor 透過 RPC 也具有整份資料寫入能力。伺服器驗證必要結構、固定日期、大小 2 MB 等；完整欄位及關聯驗證在前端，尚未做到所有欄位的後端 schema 驗證。只邀請信任的家人。不要把護照、訂位碼、付款卡號等敏感資料放進旅遊資料。公開前端的同 origin 其他網頁亦應由你控制。
+
+## 7. 正式驗收（必須做）
+以測試旅程、三個不同已驗證帳號與兩個瀏覽器／手機進行。測試過程不得使用正式資料。
+- 未登入及未邀請帳號看不到資料；嘗試直接 REST table 查詢失敗／無資料。
+- 管理者建立旅程，Editor 用指定 Email 接受邀請；其他 Email、重複使用及撤銷連結均失敗。
+- Editor 新增景點、記帳，另一裝置在輪詢後看到更新；Viewer 無法儲存、邀請或變更角色。
+- 兩位 Editor 或 Admin 同時編輯同一 revision；先存者成功，後存者被拒絕，草稿保留，最新資料不被覆蓋。
+- 管理者把 Editor 改成 Viewer，再移除成員；確認下一次 API 讀寫失敗，前端鎖定舊資料。
+- 離線雲端不能修改；重新連線後需成功同步。切回本機、登出、重新登入、JSON 備份都正常；手機 PWA 更新與 NAVER App 導航實測。
+
+可使用 `tests/cloud_live.test.js` 做真實 API 驗收（Node.js 18+，建議專用測試專案）。需設定環境變數 TB_URL、TB_KEY、TB_ADMIN_EMAIL/PASSWORD、TB_EDITOR_EMAIL/PASSWORD、TB_VIEWER_EMAIL/PASSWORD（完整變數名稱例如 TB_ADMIN_PASSWORD）。切勿提交含密碼的批次檔。執行 `node tests/cloud_live.test.js`。測試會建立一筆名稱為 TravelBook TEST 的旅程；完成後由 SQL Editor 依輸出的 UUID 核對並清理該筆測試資料，不可刪除正式旅程。
+
+本次交付已通過模擬測試，但未實際連線到你的 Supabase，SQL 尚未在真實 PostgreSQL 執行，不能將 RLS/API 測試視為已通過。請完成以上流程後才輸入正式資料及分享給家人。
