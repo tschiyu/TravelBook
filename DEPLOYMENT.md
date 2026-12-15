@@ -19,7 +19,7 @@ Already applied: 20261215000400_media_v1.sql
 
 若已部署 V0.9，四份均應為 `Already applied`。從 V0.5 直接升級則後續三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.0.1、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.1.2、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -57,16 +57,25 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V1.0.1 驗收
+## V1.1.2 驗收
 
 - `python tests/release_browser.py` 可執行內嵌 Chromium UI 測試（需 Playwright、Pillow 與 Chromium，可用 CHROMIUM 指定執行檔）。這不是正式網站、PWA 或資料庫測試。
 - 正式部署後，用獨立測試旅程確認 iPhone/Android 安裝、離線小冊、兩台裝置共同修改、圖片及收據權限。
 - 若同時開啟多個本機分頁，測試第一頁先儲存，再於舊頁儲存，應拒絕覆寫；保留輸入、關閉編輯視窗、重新開啟後再修改。
 - GitHub Actions 會自動執行新增 release 測試；正式 GitHub Actions 成功才代表發布成功。
 
-### V1.0.1 新增驗收
+### V1.1.2 新增驗收
 
 - 在測試旅程填兩個座標、手動距離與交通時間，核對 RoadMap 和小冊。未定位不得顯示假估算。
 - 測試刪除無帳務旅客、待確認均分重算、已付款費用承接；確認支出總額不變。不要在正式旅程測試刪除。
 - 下載離線 HTML，核對每天、空白日、交通住宿與列印版。
 - 本版無新增 SQL；使用原自動部署。請所有編輯者更新，舊版仍可使用相同 API，無法在伺服器強制阻止舊版客戶端。
+
+## 本次升級注意事項
+
+維持 DB API 1、Schema 2、Sync 1、Media 1；四份既有 Migration 不變。若從 V1.0.1 升級，不必執行新 SQL。道路結果為可選 JSON 欄位，舊前端可能忽略或整份匯入時覆蓋，建議全員更新。定位服務 URL 僅保存在裝置，不能包含金鑰，查詢不傳送帳務或成員資料。
+
+## 選用 Google 景點照片
+
+預設關閉，不需新增 Supabase SQL。若要全團共用已受限的瀏覽器金鑰，可在現有 cloud-config.js 加入 `window.TRAVELBOOK_GOOGLE_PHOTOS = {key: 'YOUR_RESTRICTED_BROWSER_KEY'};`（保留原 Supabase 設定），或個別裝置於設定頁輸入。每個瀏覽器仍需同意啟用。Google Cloud 啟用 Maps JavaScript API、Places API (New) 及計費；將金鑰限制為網站來源 `https://tschiyu.github.io/*`（或自己的實際部署來源）與必要 API，設定配額／預算提醒。瀏覽器金鑰會對客戶端可見，禁止使用服務帳戶、伺服器金鑰或資料庫密碼。Google 的照片、圖片網址與作者資訊不得存入雲端／備份／離線小冊；只在當次畫面顯示作者歸屬與 Google Maps 標記。第三方 SDK 會在使用者同意後執行。請於正式網域測試金鑰限制及 Google 計費。
+官方文件：https://developers.google.com/maps/documentation/javascript/place-photos ； https://developers.google.com/maps/documentation/javascript/policies
