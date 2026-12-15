@@ -30,12 +30,13 @@ jobs:
           node tests/v121.test.js
           node tests/photon.test.js
           node tests/prep_search.test.js
+          node tests/daily_flow.test.js
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare static site (allowlist only)
         run: |
           mkdir -p _site/assets
           for f in index.html style.css core.js app.js planner.js tools.js assistant.js sync.js media.js cloud.js cloud-ui.js sw.js manifest.webmanifest .nojekyll; do cp "$f" _site/; done
-          cp assets/jeju.svg assets/icon-192.png assets/icon-512.png assets/icon.svg assets/icon-maskable-512.png assets/apple-touch-icon.png _site/assets/
+          cp assets/jeju.svg assets/icon-192.png assets/icon-512.png assets/icon.svg assets/icon-maskable-512.png assets/apple-touch-icon.png assets/TravelBook_User_Guide.pdf _site/assets/
           test -f cloud-config.js
           node scripts/check-config.js
           cp cloud-config.js _site/

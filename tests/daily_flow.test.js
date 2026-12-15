@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../core.js');
+const code=fs.readFileSync(require.resolve('../planner.js'),'utf8');
+const c={C,esc:x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),attr:x=>String(x)};
+vm.createContext(c);vm.runInContext(code.slice(code.indexOf('function dailyMapLines'),code.indexOf('function actualMapCanvas')),c);
+const a={id:'a',title:'A',lat:'33.5',lng:'126.5'},b={id:'b',title:'B',lat:'33.6',lng:'126.6',travelMode:'drive'},d={id:'d',title:'D',lat:'33.7',lng:'126.7'},unknown={id:'u',title:'未定位'},cancel={id:'c',status:'取消',lat:'33',lng:'126'};
+const lines=rows=>JSON.parse(JSON.stringify(c.dailyMapLines(rows)));
+assert.equal(lines([a,b,d]).length,2);assert.equal(lines([a,b,d])[0].properties.kind,'order');assert.deepEqual(lines([a,b])[0].geometry.coordinates,[[126.5,33.5],[126.6,33.6]]);assert.equal(lines([a,unknown,d]).length,0);assert.equal(lines([a,cancel,b]).length,1);
+b.roadResult=C.decodeRoad({code:'Ok',routes:[{distance:5000,duration:600,geometry:{coordinates:[[126.5,33.5],[126.55,33.52],[126.6,33.6]]}}],waypoints:[{distance:0},{distance:0}]},a,b,'drive');assert.equal(lines([a,b])[0].properties.kind,'road');assert.equal(lines([a,b])[0].geometry.coordinates.length,3);assert.equal(lines([b,a])[0].properties.kind,'order');
+assert.ok(c.dailyFlow([a,b,unknown,d,cancel]).includes('5 km'));assert.ok(c.dailyFlow([a,b,unknown,d,cancel]).includes('10 分'));assert.ok(c.dailyFlow([a,unknown,d]).includes('距離待補'));assert.ok(c.dailyFlow([{...a,title:'<script>'}]).includes('&lt;script&gt;'));assert.ok(!c.dailyFlow([a,cancel,b]).includes('event|c'));assert.ok(c.dailyFlow([]).includes('尚未安排'));
+assert.ok(fs.readFileSync(require.resolve('../index.html'),'utf8').includes('href="assets/TravelBook_User_Guide.pdf"'));assert.ok(fs.readFileSync(require.resolve('../assets/TravelBook_User_Guide.pdf')).subarray(0,5).toString()==='%PDF-');console.log('PASS: route geometry, order links, missing/cancelled stops, stale route, flow, PDF entry.');
