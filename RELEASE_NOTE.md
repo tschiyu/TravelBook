@@ -1,17 +1,21 @@
-# TravelBook V0.3.0 — Advanced Expense & Settlement
+# TravelBook V0.4.0 — Smart Itinerary & Trip Management
 
 ## New Features
-- Family group labels, family member quick selection and group net balance overview.
-- Equal, integer-weight and exact TWD allocation with live per-member preview.
-- Payment method, receipt reference and private HTTPS receipt links.
-- Expense date/category/keyword filters and expanded allocation details.
-- Repayment ledger with partial repayments, suggested transfer prefill, member paid/share/sent/received/net breakdown.
-- Separate expense and settlement CSV exports; repayments excluded from trip spending.
-- Backward-readable V0.1/V0.2 schema-1 JSON; cloud revision and role protection retained.
-- Supabase V0.2 → V0.3 migration and client compatibility guard.
+- Added cloud trip identification, active-trip indicator, revision, dates and updated time.
+- Added per-trip JSON backup and owner-only permanent trip deletion with typed confirmation and revision check.
+- Added duplicate-title warning before creating cloud trips.
+- Added place favorites, traveler preference voting, and copying between favorites and daily itineraries.
+- Added HTTPS photo links, daily route overview, manual duration and drive-time totals, overlap hints, and coordinate schematic.
+- Added same-day desktop drag-and-drop sorting, retaining mobile up/down controls.
+- Preserved V0.3 finance, settlement, local storage and cloud collaboration.
 
-## Upgrade
-Back up JSON and cloud-config.js. Existing Supabase projects run migrate_v0.2_to_v0.3.sql; new projects run setup.sql only. Update all devices. Local-only mode needs no SQL. Do not overwrite configured public URL/key with the template.
+## Deployment
+- Existing V0.2/V0.3 Supabase: run `supabase/migrate_v0.3_to_v0.4.sql` once; then deploy all client files.
+- New database: use `supabase/setup.sql` once. Local-only mode needs no SQL.
+- Preserve existing `cloud-config.js` and private backups; all cloud clients must upgrade.
 
-## Known Limitations
-Receipt image upload, live FX, auto conflict merging, and full server schema validation are not included. Live Supabase and real-device tests remain pending. Older clients cannot use migrated cloud data. Do not import V0.3 backups into older versions.
+## Limitations
+- Voting records traveler preferences and can be filled by editors; it is not account-authenticated voting.
+- Route overview uses manually entered data; no live driving estimates, route tiles, photo uploads or automatic multi-stop navigation.
+- Deletion is permanent; JSON backup does not include permissions or invitations.
+- Live Supabase and mobile/browser validation remain pending unless separately verified.

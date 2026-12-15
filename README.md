@@ -1,8 +1,8 @@
-# TravelBook 旅伴｜V0.3.0
+# TravelBook 旅伴｜V0.4.0
 
 手機優先的家庭旅遊小冊。第一個旅程：JEJU 2027，2027/04/28–05/02，7 大 1 小，自駕五天四夜。本機模式不需 npm、API Key 或後端；雲端模式需一次性設定 Supabase。
 
-> **V0.3 進階旅遊記帳**：保留 V0.1 的本機資料及 JSON 格式，登入後可建立雲端副本、邀請家人及分配角色。請先完成 `CLOUD_V0.3.md` 中的 Supabase 設定、版本遷移與實際權限驗收；未設定時僅能使用本機模式。不得上傳個資、備份或管理金鑰至公開 GitHub。
+> **V0.4 智慧行程及旅程管理**：保留 V0.1 的本機資料及 JSON 格式，登入後可建立雲端副本、邀請家人及分配角色。請先完成 `CLOUD_V0.4.md` 中的 Supabase 設定、版本遷移與實際權限驗收；未設定時僅能使用本機模式。不得上傳個資、備份或管理金鑰至公開 GitHub。
 
 ## 1. 功能
 
@@ -15,6 +15,14 @@
 - 行前清單：完成狀態、負責人、期限。
 - 設定：旅程名稱、預算、8 位成員顯示名稱、JSON 備份與還原、更新檢查、列印目前頁面。
 - PWA：HTTPS 或 localhost 支援安裝及網站資源離線快取；不保證外部地圖離線可用。
+
+## V0.4 新功能
+- 更多 → 景點收藏：新增、修改、移除候選景點，記錄每位旅客的意願（共同編輯者可代填），依票數排序；選擇日期後排入每日行程。每日行程亦可按「☆ 收藏」複製到候選清單。加入後為獨立副本，修改不互相覆蓋。既有行程不會自動變成收藏。
+- 景點及行程支援 HTTPS 照片連結；點擊才開啟外部照片頁，不上傳圖片，也不在背景載入遠端照片。
+- 每日路線總覽：依手動順序列出站點、停留與車程分鐘、未填筆數及相鄰行程可能重疊提示。填入至少兩個有效座標後顯示相對位置及直線示意（非道路或地圖底圖）。地圖／導航逐站開啟 NAVER；車程手動輸入，無即時路線 API。
+- 桌面可拖曳同日行程卡片排序；手機使用上下箭頭，跨日請編輯日期。
+- 我的雲端旅程：顯示 ID 末 8 碼、日期、版本、更新時間、目前使用中標記。可單獨匯出備份；僅建立者 Admin 可永久刪除。請先確認並備份指定旅程，再輸入畫面提示的 DELETE + ID 末 8 碼。刪除包含所有旅程資料、權限、邀請，不會刪除帳號、其他旅程或本機資料；刪除目前旅程會切回本機。若 revision 改變，拒絕刪除並重新確認。不要直接依同名判斷哪筆應刪。
+- 雲端建立同名旅程時會提示先檢查既有旅程。保留原本資料格式；新增欄位可選，舊備份可讀。
 
 ## 2. Windows 本機安裝及執行
 
@@ -31,7 +39,7 @@
 ### 網頁上傳方式
 
 1. 登入 GitHub：https://github.com/new 。建立 `TravelBook` repository，使用 Public（免費 Pages 的常用方式）；公開的只有程式及匿名範例資料。
-2. 將解壓縮後的 **內部檔案與 assets 資料夾** 上傳到 repository 根目錄，不要把 ZIP 或外層 `TravelBook_V0.3` 資料夾當作網站入口。確認根目錄有 `index.html`、`style.css`、`core.js`、`app.js`、`sw.js`、`manifest.webmanifest` 及 `assets/`。另外在 GitHub 建立空檔 `.nojekyll`（若未上傳）。
+2. 將解壓縮後的 **內部檔案與 assets 資料夾** 上傳到 repository 根目錄，不要把 ZIP 或外層 `TravelBook_V0.4` 資料夾當作網站入口。確認根目錄有 `index.html`、`style.css`、`core.js`、`app.js`、`sw.js`、`manifest.webmanifest` 及 `assets/`。另外在 GitHub 建立空檔 `.nojekyll`（若未上傳）。
 3. Commit changes 到 `main`。
 4. Settings → Pages → Build and deployment → Source 選 Deploy from a branch → Branch 選 `main`、`/(root)` → Save。
 5. 到 Actions / Settings → Pages 確認部署成功。實際網址以 Pages 顯示為準；若帳號為 `tschiyu`，一般為 `https://tschiyu.github.io/TravelBook/`。
@@ -44,7 +52,7 @@
 ```sh
 git init -b main
 git add .
-git commit -m "Release TravelBook V0.3.0"
+git commit -m "Release TravelBook V0.4.0"
 git remote add origin https://github.com/YOUR_USERNAME/TravelBook.git
 git push -u origin main
 ```
@@ -85,7 +93,7 @@ git push -u origin main
 4. 消費明細可展開個人分攤、按類別/日期/關鍵字篩選。結算仍以全部支出為準。匯出消費及結算兩種 CSV。
 5. 收據支援編號、備註與私人 HTTPS 連結，請自行在私人 Drive 等處儲存照片並只分享給必要成員。未支援直接上傳照片；連結不代表存取權限已設定，請勿貼公開個資或包含密碼/存取 token 的網址。
 
-V0.1/V0.2 schema:1 備份可直接讀取：沒有新欄位時視為均分、無家庭群組、無還款。V0.3 備份不要匯入舊版使用，舊版無法正確計算權重與還款。雲端 migration 不會改寫既有旅程或帳號。
+V0.1/V0.2 schema:1 備份可直接讀取：沒有新欄位時視為均分、無家庭群組、無還款。V0.4 備份不要匯入舊版使用，舊版無法正確計算權重與還款。雲端 migration 不會改寫既有旅程或帳號。
 
 ## 6. 初始資料與核對
 
@@ -94,14 +102,14 @@ V0.1/V0.2 schema:1 備份可直接讀取：沒有新欄位時視為均分、無�
 - 合計 NT$107,095；7 大 1 小，每人每段託運 20 kg。以上來自使用者提供的訂購畫面，未向航空公司重新核對。
 - 機票預載一筆金額，付款人未指定，因此不計入結算；分攤初始選擇 8 人均分，請修改為實際付款及分攤安排。換算至整元後，尾數依分攤清單順序分配，總和守恆。
 - 住宿 Summer’s home、九人座租車及候選景點皆待確認；未預填未驗證的地圖座標、票價、營業時間或租車價格。
-- 航班卡片及旅遊日期是此旅程固定顯示，若航班變更須調整 `app.js` 的 flightCard、`core.js` 的預設資料與現有行程/記帳；V0.3 可選擇多個雲端副本，但仍限 JEJU 2027 固定日期及八位分帳成員。
+- 航班卡片及旅遊日期是此旅程固定顯示，若航班變更須調整 `app.js` 的 flightCard、`core.js` 的預設資料與現有行程/記帳；V0.4 可選擇多個雲端副本，但仍限 JEJU 2027 固定日期及八位分帳成員。
 - 未放入訂位代號、真實姓名、座位或憑證；成員可在本機改暱稱。
 
 NAVER 官方 App URL Scheme：https://guide.ncloud-docs.com/docs/en/application-maps-url-scheme-vpc 。網頁搜尋入口及真機 App 開啟須在實際裝置確認；導航前先核對地點及座標。
 
-## 7. 雲端部署（V0.3）與現有 GitHub 更新
+## 7. 雲端部署（V0.4）與現有 GitHub 更新
 
-完整逐步設定請見 [CLOUD_V0.3.md](CLOUD_V0.3.md)。先在舊版匯出本機及各雲端旅程 JSON，另備份現有 `cloud-config.js`。已執行 V0.2 setup 的專案只執行 `supabase/migrate_v0.2_to_v0.3.sql`；未建資料庫才執行新版 `supabase/setup.sql`。Migration 後舊版雲端客戶端會被拒絕，請安排所有成員停止修改、同步更新。只用本機模式則不需 SQL。完成後將 V0.3 專案檔案覆蓋現有 Git 工作目錄並還原既有公開 config。不要刪除 `.git`，不要重建 origin。
+完整逐步設定請見 [CLOUD_V0.4.md](CLOUD_V0.4.md)。先在舊版匯出本機及各雲端旅程 JSON，另備份現有 `cloud-config.js`。已執行 V0.2 或 V0.3 setup/migration 的專案只執行 `supabase/migrate_v0.3_to_v0.4.sql`；未建資料庫才執行新版 `supabase/setup.sql`。Migration 後舊版雲端客戶端會被拒絕，請安排所有成員停止修改、同步更新。只用本機模式則不需 SQL。完成後將 V0.4 專案檔案覆蓋現有 Git 工作目錄並還原既有公開 config。不要刪除 `.git`，不要重建 origin。
 
 ```cmd
 cd /d D:\_GitHub_Owner_WorkSpace\_TravelBook_Github
@@ -109,18 +117,18 @@ git status
 git pull --ff-only origin main
 ```
 
-此時再複製 V0.3 ZIP 內部檔案到此目錄（保留 `.git`），填好公開的 cloud-config.js，檢查：
+此時再複製 V0.4 ZIP 內部檔案到此目錄（保留 `.git`），填好公開的 cloud-config.js，檢查：
 
 ```cmd
 git status
 git diff --stat
 git add .
 git diff --cached --stat
-git commit -m "Release TravelBook V0.3.0"
+git commit -m "Release TravelBook V0.4.0"
 git push origin main
 ```
 
-Pages 維持 main / root，不需重設。Actions 成功後開啟 https://tschiyu.github.io/TravelBook/，設定 → 檢查網站更新，確認版本 V0.3.0。若只有 config 變動也要改 `sw.js` 的 CACHE 字串，例如 `travelbook-v0.3.0-config2`，讓 PWA 取得新設定。
+Pages 維持 main / root，不需重設。Actions 成功後開啟 https://tschiyu.github.io/TravelBook/，設定 → 檢查網站更新，確認版本 V0.4.0。若只有 config 變動也要改 `sw.js` 的 CACHE 字串，例如 `travelbook-v0.4.0-config2`，讓 PWA 取得新設定。
 
 ## 8. 開發者及驗收
 
@@ -140,4 +148,5 @@ start.bat / start.sh 本機啟動工具
 tests/              核心測試、DOM double 測試、瀏覽器驗收腳本
 ```
 
-安裝 Node.js 18+（僅測試需要），執行 `node tests/core.test.js`、`node tests/finance.test.js`、`node tests/render.test.js`、`node tests/cloud.test.js`、`node --check app.js`、`node --check sw.js`。瀏覽器測試：安裝 Python playwright、`playwright install chromium`，另一視窗執行 `python -m http.server 8765 --bind 127.0.0.1`，再執行 `python tests/browser_smoke.py`。詳細結果及待驗證項目見 `TEST_REPORT.md`。
+安裝 Node.js 18+（僅測試需要），執行 `node tests/core.test.js`、`node tests/finance.test.js
+node tests/planner.test.js`、`node tests/render.test.js`、`node tests/cloud.test.js`、`node --check app.js`、`node --check sw.js`。瀏覽器測試：安裝 Python playwright、`playwright install chromium`，另一視窗執行 `python -m http.server 8765 --bind 127.0.0.1`，再執行 `python tests/browser_smoke.py`。詳細結果及待驗證項目見 `TEST_REPORT.md`。

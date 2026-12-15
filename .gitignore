@@ -9,3 +9,5 @@ __pycache__/
 
 TravelBook-unsaved-draft.json
 TravelBook-settlement.csv
+
+TravelBook-trip-*.json

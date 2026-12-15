@@ -1,17 +1,16 @@
-# TravelBook V0.3.0 — Test Report
+# TravelBook V0.4.0 — Test Report
 
-## Executed in build environment
-- `node tests/core.test.js`: PASS — original seed, flight totals, KRW, equal allocation, settlement, map links, data validation, CSV and persistence.
-- `node tests/finance.test.js`: PASS — schema-1 compatibility, weighted/exact allocations, rounding conservation (500 cases), KRW, family groups, partial repayment, invalid entries, HTTPS receipt URL, settlement CSV.
-- `node tests/render.test.js`: PASS — static rendering with a minimal DOM double; not a real browser.
-- `node tests/cloud.test.js`: PASS — mocked Auth/RPC, client capability handshake, revision conflict, viewer/role denial, local data isolation. Does not prove SQL permissions.
-- `node --check` all JS and test JS: PASS.
-- ZIP integrity: verify using `unzip -t TravelBook_V0.3.zip`.
+## Executed (PASS)
+- `node --check` on all application/test JS.
+- `node tests/core.test.js`: legacy seed, flight cost NT$107,095, data validation, CSV safety, navigation links.
+- `node tests/finance.test.js`: V0.3 weighted/exact allocation, 500 conservation checks, repayment and receipt URL.
+- `node tests/planner.test.js`: legacy compatibility, favorite validation, invalid/duplicate votes, unsafe photo URL, same-day reorder, route totals and overlap hint.
+- `node tests/render.test.js`: static DOM-double page/editor rendering, favorites page, escaping and persistence.
+- `node tests/cloud.test.js`: mocked login, permission/revision checks, duplicate-title identification, viewer delete guard, canceled deletion, active trip deletion of selected UUID and local isolation.
 
-## Pending acceptance (not represented as passed)
-- Actual Supabase SQL setup/migration, old-client denial, server rejection of invalid allocations, actual multi-account access and revision checks: run in a disposable test project before real data.
-- Browser form interactions (weighted/exact mode, family quick-select, repayment), mobile layout, real PWA install and cache update, NAVER App and receipt access.
-- Receipt photo upload and live FX not implemented. Shared receipt links rely on external file sharing permissions. Cloud document remains limited to 2 MB, full server-side schema validation is not implemented, only trusted family editors should have access.
-- Existing V0.2 backups remain readable. V0.3 backups must not be used in V0.2, which cannot calculate the new financial fields correctly.
-
-Browser smoke attempt: Chromium launched, but navigation to localhost was blocked by environment policy (`net::ERR_BLOCKED_BY_ADMINISTRATOR`). No real-browser acceptance result.
+## Pending / limitations
+- Real Chromium smoke attempt blocked at local URL: `net::ERR_BLOCKED_BY_ADMINISTRATOR`. No actual browser/iOS/PWA interaction marked PASS.
+- No access to the user's Supabase: SQL migration and real server authorization, concurrent deletion, cascading FKs, invite invalidation and multi-device sync must be verified. `tests/cloud_live.test.js` contains disposable-trip tests for these deletion and role checks; run only in a test project. It does not directly query cascading rows; verify them via SQL Editor in the test project.
+- No actual NAVER route API or coordinate/geolocation verification. Route totals are manual estimates; map is a relative-coordinate schematic. Voting is an editable traveler-preference record. Photo links are user supplied.
+- Test on two same-name cloud trips: compare IDs, backup, cancel deletion, wrong confirmation, stale revision, Editor/Viewer denial, successful owner deletion only for selected ID, remaining trip still opens, former member cannot open deleted trip. Verify member/invitation rows gone and local data unchanged. JSON backup excludes account memberships/invites.
+- Update all clients together; previous clients are refused by V0.4 RPC. No actual data or user configuration was accessed or modified.

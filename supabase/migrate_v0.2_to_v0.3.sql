@@ -1,3 +1,4 @@
+-- HISTORICAL ONLY: do not run for V0.4; use migrate_v0.3_to_v0.4.sql instead.
 -- Existing V0.2 database only. Back up data first. Blocks obsolete cloud clients.
 begin;
 create or replace function public.tb_action(op text, args jsonb default '{}'::jsonb) returns jsonb

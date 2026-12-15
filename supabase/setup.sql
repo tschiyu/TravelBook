@@ -1,4 +1,4 @@
--- TravelBook V0.3.0. Run once in a dedicated Supabase project SQL Editor.
+-- TravelBook V0.4.0. Run once in a dedicated Supabase project SQL Editor.
 -- All browser access goes through the single authenticated RPC. No direct table privileges.
 begin;
 create table public.tb_trips (
@@ -27,10 +27,10 @@ declare
  r text; target uuid; token text; mail text; payload jsonb; result jsonb; k text; e jsonb; item jsonb; mid text; mode text; n numeric; sum_n numeric; member_ids text[]; selected_ids text[];
 begin
  if me is null or not exists(select 1 from auth.users where id=me and email_confirmed_at is not null) then raise exception 'TB_AUTH' using errcode='42501'; end if;
- if op='capabilities' then return jsonb_build_object('finance',3); end if;
- if args->>'client' is distinct from '0.3.0' then raise exception 'TB_CLIENT_UPDATE'; end if;
+ if op='capabilities' then return jsonb_build_object('finance',3,'planner',4); end if;
+ if args->>'client' is distinct from '0.4.0' then raise exception 'TB_CLIENT_UPDATE'; end if;
  if op='list' then
-   select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'title',x.data#>>'{trip,title}', 'role',case when x.owner_id=me then 'admin' else m.role end,'revision',x.revision) order by x.updated_at desc),'[]'::jsonb) into result
+   select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'title',x.data#>>'{trip,title}', 'role',case when x.owner_id=me then 'admin' else m.role end,'revision',x.revision,'updated_at',x.updated_at,'start',x.data#>>'{trip,start}','end',x.data#>>'{trip,end}') order by x.updated_at desc),'[]'::jsonb) into result
    from public.tb_trips x left join public.tb_members m on m.trip_id=x.id and m.user_id=me where x.owner_id=me or m.user_id is not null;
    return result;
  end if;
@@ -49,6 +49,17 @@ begin
    if jsonb_array_length(payload->'members')<>8 then raise exception 'TB_INVALID_DATA'; end if;
    select array_agg(x->>'id') into member_ids from jsonb_array_elements(payload->'members') x;
    if array_position(member_ids,null) is not null or (select count(distinct v) from unnest(member_ids) v)<>8 then raise exception 'TB_INVALID_DATA'; end if;
+   if payload ? 'places' then
+      if jsonb_typeof(payload->'places') is distinct from 'array' then raise exception 'TB_INVALID_DATA'; end if;
+      if jsonb_array_length(payload->'places')>10000 then raise exception 'TB_INVALID_DATA'; end if;
+      if (select count(distinct x->>'id') from jsonb_array_elements(payload->'places') x)<>jsonb_array_length(payload->'places') then raise exception 'TB_INVALID_DATA'; end if;
+      for item in select value from jsonb_array_elements(payload->'places') loop
+         if jsonb_typeof(item->'title') is distinct from 'string' or length(trim(item->>'title')) not between 1 and 200 or jsonb_typeof(item->'votes') is distinct from 'array' then raise exception 'TB_INVALID_DATA'; end if;
+         select array_agg(value) into selected_ids from jsonb_array_elements_text(item->'votes');
+         if selected_ids is not null and (array_position(selected_ids,null) is not null or not(selected_ids <@ member_ids) or (select count(distinct v) from unnest(selected_ids) v)<>cardinality(selected_ids)) then raise exception 'TB_INVALID_DATA'; end if;
+         if coalesce(item->>'photo','')<>'' and item->>'photo' !~ '^https://' then raise exception 'TB_INVALID_DATA'; end if;
+      end loop;
+   end if;
    for e in select value from jsonb_array_elements(payload->'expenses') loop
       mode:=coalesce(e->>'method','equal');
       if mode not in ('equal','weight','amount') or jsonb_typeof(e->'split') is distinct from 'array' or jsonb_typeof(e->'amount') is distinct from 'number' or jsonb_typeof(e->'rate') is distinct from 'number' then raise exception 'TB_INVALID_DATA'; end if;
@@ -116,7 +127,13 @@ begin
    return jsonb_build_object('revision',t.revision);
  end if;
  if r <> 'admin' then raise exception 'TB_FORBIDDEN' using errcode='42501'; end if;
- if op='manage' then
+ if op='delete_trip' then
+   if (args->>'revision')::bigint is distinct from t.revision then raise exception 'TB_CONFLICT' using errcode='40001'; end if;
+   if args->>'confirmation' is distinct from ('DELETE '||right(tid::text,8)) then raise exception 'TB_INVALID_CONFIRMATION'; end if;
+   -- Owner check above; same trip lock as save/invite/accept. FK cascades remove members and invitations.
+   delete from public.tb_trips where id=tid and owner_id=me;
+   return jsonb_build_object('ok',true);
+ elsif op='manage' then
    return jsonb_build_object('members',coalesce((select jsonb_agg(jsonb_build_object('id',m.user_id,'email',u.email,'role',m.role)) from public.tb_members m join auth.users u on u.id=m.user_id where m.trip_id=tid),'[]'::jsonb),
        'invites',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'email',i.email,'role',i.role,'expires_at',i.expires_at)) from public.tb_invites i where i.trip_id=tid and i.used_at is null and i.revoked_at is null and i.expires_at>now()),'[]'::jsonb));
  elsif op='invite' then
