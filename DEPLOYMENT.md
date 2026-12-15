@@ -2,11 +2,11 @@
 
 給自行架設及更新網站的管理者；一般旅遊使用者請看 [README](README.md)。
 
-## 既有 V0.5–V0.10 自動部署環境
+## 既有自動部署環境
 
 1. 暫停家庭成員修改旅程，匯出各重要旅程 JSON，私人附件另行下載。保留既有 `cloud-config.js`，不要上傳備份至 GitHub。
 2. 安裝 Git 與 Python 3（Windows 可使用 `py -3 --version`、`git --version` 確認）。從版本 ZIP 解壓到**新資料夾**，不要覆蓋 Git 工作目錄。
-3. 雙擊 `update.bat`，預設 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，依提示確認 Pull、差異、Commit、Push。工具只複製發布清單，並列出已知淘汰檔案，詢問是否使用 git rm 清理；請輸入 y 以清除舊文件及重複 SQL。保留 cloud-config.js、.git、四份正式 Migration 與自訂檔案；不強制推送、不執行 git clean。
+3. 雙擊 `update.bat`，預設 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，選擇 1（同步＋進版），確認 origin URL，再依提示同步、檢查、覆蓋、Commit、Push。工具只複製發布清單，並列出已知淘汰檔案，詢問是否使用 git rm 清理；請輸入 y 以清除舊文件及重複 SQL。保留 cloud-config.js、.git、四份正式 Migration 與自訂檔案；不強制推送、不執行 git clean。
 4. 開啟 https://github.com/tschiyu/TravelBook/actions ，確認 `TravelBook gated deployment` 的 build 及 deploy 都成功，並展開 build → Apply pending database migrations。
 5. 從已完成 V0.9／V0.10 的環境升級預期顯示（本版無新增 SQL）：
 
@@ -19,7 +19,7 @@ Already applied: 20261215000400_media_v1.sql
 
 若已部署 V0.9，四份均應為 `Already applied`。從 V0.5 直接升級則後續三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.1.2、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V1.1.4、DB API V1、Data Schema 2、Sync 1、Media 1。建議所有成員更新；V0.9、V0.10 與本版使用相同協定。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -57,14 +57,14 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V1.1.2 驗收
+## V1.1.4 驗收
 
 - `python tests/release_browser.py` 可執行內嵌 Chromium UI 測試（需 Playwright、Pillow 與 Chromium，可用 CHROMIUM 指定執行檔）。這不是正式網站、PWA 或資料庫測試。
 - 正式部署後，用獨立測試旅程確認 iPhone/Android 安裝、離線小冊、兩台裝置共同修改、圖片及收據權限。
 - 若同時開啟多個本機分頁，測試第一頁先儲存，再於舊頁儲存，應拒絕覆寫；保留輸入、關閉編輯視窗、重新開啟後再修改。
 - GitHub Actions 會自動執行新增 release 測試；正式 GitHub Actions 成功才代表發布成功。
 
-### V1.1.2 新增驗收
+### 既有功能驗收
 
 - 在測試旅程填兩個座標、手動距離與交通時間，核對 RoadMap 和小冊。未定位不得顯示假估算。
 - 測試刪除無帳務旅客、待確認均分重算、已付款費用承接；確認支出總額不變。不要在正式旅程測試刪除。
@@ -79,3 +79,29 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 預設關閉，不需新增 Supabase SQL。若要全團共用已受限的瀏覽器金鑰，可在現有 cloud-config.js 加入 `window.TRAVELBOOK_GOOGLE_PHOTOS = {key: 'YOUR_RESTRICTED_BROWSER_KEY'};`（保留原 Supabase 設定），或個別裝置於設定頁輸入。每個瀏覽器仍需同意啟用。Google Cloud 啟用 Maps JavaScript API、Places API (New) 及計費；將金鑰限制為網站來源 `https://tschiyu.github.io/*`（或自己的實際部署來源）與必要 API，設定配額／預算提醒。瀏覽器金鑰會對客戶端可見，禁止使用服務帳戶、伺服器金鑰或資料庫密碼。Google 的照片、圖片網址與作者資訊不得存入雲端／備份／離線小冊；只在當次畫面顯示作者歸屬與 Google Maps 標記。第三方 SDK 會在使用者同意後執行。請於正式網域測試金鑰限制及 Google 計費。
 官方文件：https://developers.google.com/maps/documentation/javascript/place-photos ； https://developers.google.com/maps/documentation/javascript/policies
+
+## V1.1.4 跨電腦安全更新工具
+
+`update.bat` 呼叫 `scripts/update.py`。選擇 1：同步＋進版，或 2：僅同步。亦可執行 `update.bat --sync-only`（可加工作目錄參數）。模式 2 不複製 ZIP、不 commit、不 push；只把既有 main fast-forward 到 GitHub。兩種模式均先確認工作目錄、origin fetch/push URL、main 分支、乾淨工作樹（含未追蹤非忽略檔案）、無進行中的 Git 操作及無隱藏 index flags。
+
+進版順序：fetch origin/main → ls-remote 核對遠端真實 SHA → 僅允許 fast-forward → HEAD 與遠端 SHA 完全相等且工作樹乾淨 → 確認 ZIP 版本嚴格高於遠端 core.js 版本 → 檢查所有發布檔及歷史 SQL → 再查遠端 SHA → 複製 → 確認差異 → Commit 前、Push 前再次查遠端 SHA → 普通非強制 Push → fetch/ls-remote 再核對。
+
+| 情況 | 處理方式 |
+|---|---|
+| 本機落後 | 自動 fast-forward，檢查一致後才可繼續 |
+| 本機超前或分歧 | 停止，保留 commit；由管理者檢視差異 |
+| 本機未提交或未追蹤資料 | 停止，先備份、處理修改 |
+| ZIP 等於或早於遠端版本 | 停止進版；僅同步可繼續 |
+| 遠端在覆蓋／Commit／Push 前改變 | 停止並保留本機進度，先檢查差異 |
+| Push 競態被 Git 拒絕 | 保留本機 commit，不強推、不自動 rebase |
+| GitHub 連線或驗證失敗 | 停止，不離線進版 |
+
+排查可先使用 `git status --short`、`git fetch origin`、`git log --oneline --left-right HEAD...origin/main` 與 `git diff HEAD`。不要為通過檢查而直接 reset --hard、git clean 或 force push。若先前進版已複製、暫存或提交而停止，工具不會自動清除；先備份並人工整合，確認是否應以更新 ZIP 重新進版。允許保留原有 ignored 私人檔；若與發布檔衝突則停止。不同電腦應各自使用獨立 clone；不要同時操作同一個實體工作目錄。正常非強制 push 可防一般遠端向前更新的競態，不能取代禁止遠端強制推送的分支保護。更新工具檢查的是 GitHub origin/main 的受 Git 管理內容，不保證未追蹤的忽略檔與其他電腦相同。GitHub Pages 部署仍需另看 Actions。
+
+請只使用此版或更新版的更新工具，舊 ZIP 內舊工具沒有版本防退保護。既有已提交設定會跟隨 GitHub 同步，但 ZIP 不覆蓋 cloud-config.js。
+
+## Windows CP950 編碼問題（V1.1.4 修正）
+
+若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V1.1.4 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，選擇模式 1。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
+
+若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V1.1.4 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
