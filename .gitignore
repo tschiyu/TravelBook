@@ -1,0 +1,8 @@
+# Private exports must stay off public repositories
+TravelBook-JEJU2027-*.json
+TravelBook-original.json
+TravelBook-expenses.csv
+.env
+.env.*
+__pycache__/
+*-preview.png
