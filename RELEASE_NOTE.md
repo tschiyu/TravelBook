@@ -1,12 +1,13 @@
-# TravelBook V1.4.1 — Quick Itinerary & Route Planning
+# TravelBook V1.5.0 — Essential UI
 
-- Added a floating quick-add menu: map selection, regional search, and favorites.
-- Added coordinate-backed Wikipedia search and nearby map discovery with explicit user confirmation.
-- Added visible stop deletion with preservation of related expense/shopping records and recalculation of the affected next leg.
-- Added automatic coordinate-based distance/time estimates and one-click batched OSRM road queries (up to 8 eligible legs).
-- Added direct access to per-leg transportation settings and navigation.
-- Retained free service architecture, GitHub safe synchronization, and all six historical migrations.
+- Redesigned trip overview, daily list, desktop sidebar and mobile navigation.
+- Reorganized itinerary cards with photo-first layout, clickable place names, visible delete action and compact inter-stop transport rows.
+- Added a contextual quick-add sheet and retained the floating map/region/favorites picker.
+- Reorganized expenses, settlement and repayments into accessible sections.
+- Rebuilt More and Settings as grouped navigation and disclosure rows, including traveler, account, backup and update controls.
+- Unified mobile touch targets, typography, forms, cards and desktop layout.
+- Rewrote the user-facing README; retained all original travel features, free services, safe GitHub synchronization and historical migrations.
 
-APP 1.4.1 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new SQL migration or paid API required.
+APP 1.5.0 / DB API 1 / Schema 2 / Sync 1 / Media 1. No new SQL migration or paid API required. No cloud config change.
 
-Limitations: Wikipedia has incomplete POI coverage; actual road requests require consent and use public service limits. Transit is approximate; live traffic and real alternative routes are not provided. Live external service and native mobile PWA acceptance remain pending.
+Public search, routing and map limitations remain unchanged. Production Supabase, live external services and native mobile PWA acceptance remain pending.

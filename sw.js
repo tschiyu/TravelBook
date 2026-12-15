@@ -1,6 +1,6 @@
 // Each installation scope has its own immutable app-shell cache.
 const PREFIX='travelbook:'+self.registration.scope+':';
-const CACHE=PREFIX+'1.4.1';
+const CACHE=PREFIX+'1.5.0';
 const ASSETS=['./','./index.html','./style.css','./core.js','./app.js','./planner.js','./tools.js','./assistant.js','./media.js','./cloud.js','./cloud-ui.js','./sync.js','./manifest.webmanifest','./assets/jeju.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-192.png?v=100','./assets/icon-512.png?v=100','./assets/icon-maskable-512.png?v=100','./assets/apple-touch-icon.png?v=100','./assets/icon.svg'];
 const SHELL=new Set([...ASSETS,'./cloud-config.js'].map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
