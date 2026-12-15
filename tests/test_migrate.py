@@ -13,6 +13,12 @@ class MigrationTest(unittest.TestCase):
         for term in ['tb_trip_history','deleted_at','restore_version','restore_trip','purge_trip','TB_FILES_REMAIN','offset 20',"args->'sync'",'enable row level security','TB_CONFLICT','tb_file_access']:
             self.assertIn(term,s)
         self.assertIn('Already applied:',s)
+    def test_media(self):
+        p=ROOT/'supabase/migrations/20261215000400_media_v1.sql';s=m.migration_script(p)
+        for term in ["'media',1", "args->'media'", "payload->'media'", '1000000', '350000', 'TB_CLIENT_UPDATE', 'TB_INVALID_DATA', 'TB_FILES_REMAIN', 'restore_version', 'offset 20', 'Already applied:']:
+            self.assertIn(term,s)
+        self.assertNotIn('drop table',s.lower())
+        self.assertIn("'sync',1,'media',1,'data',payload",s)
     def test_reject_invalid(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'20261215000100_bad.sql';p.write_text('begin;\ncommit;\ncommit;');self.assertRaises(ValueError,m.migration_script,p)

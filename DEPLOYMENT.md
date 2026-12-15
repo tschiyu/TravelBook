@@ -2,24 +2,25 @@
 
 給自行架設及更新網站的管理者；一般旅遊使用者請看 [README](README.md)。
 
-## 既有 V0.5–V0.7 自動部署環境
+## 既有 V0.5–V0.8 自動部署環境
 
 1. 暫停家庭成員修改旅程，匯出各重要旅程 JSON，私人附件另行下載。保留既有 `cloud-config.js`，不要上傳備份至 GitHub。
 2. 安裝 Git 與 Python 3（Windows 可使用 `py -3 --version`、`git --version` 確認）。從版本 ZIP 解壓到**新資料夾**，不要覆蓋 Git 工作目錄。
 3. 雙擊 `update.bat`，預設 `D:\_GitHub_Owner_WorkSpace\_TravelBook_Github`，依提示確認 Pull、差異、Commit、Push。工具只複製發布清單，不會覆蓋既有 cloud-config.js 或 .git，也不強制推送。
 4. 開啟 https://github.com/tschiyu/TravelBook/actions ，確認 `TravelBook gated deployment` 的 build 及 deploy 都成功，並展開 build → Apply pending database migrations。
-5. V0.7 升級預期顯示：
+5. V0.8 升級預期顯示：
 
 ```
 Already applied: 20261215000100_api_v1.sql
 Already applied: 20261215000200_schema_v2.sql
-Applied: 20261215000300_sync_v1.sql
+Already applied: 20261215000300_sync_v1.sql
+Applied: 20261215000400_media_v1.sql
 ```
 
-第二次部署應顯示三份 `Already applied`。從 V0.5 直接升級則第二、三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
+第二次部署應顯示四份 `Already applied`。從 V0.5 直接升級則後續三份會依序套用。請勿手動重跑歷史 SQL 或改動已套用的 checksum。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V0.8.0、DB API V1、Data Schema 2、Sync 1。所有成員須更新；舊版協定不允許繼續雲端操作。
-7. 依 [CLOUD_V0.8.md](CLOUD_V0.8.md) 進行測試旅程驗收。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 檢查網站更新，確認 APP V0.9.0、DB API V1、Data Schema 2、Sync 1、Media 1。所有成員須更新；舊版協定不允許繼續雲端操作。
+7. 依 [CLOUD_V0.9.md](CLOUD_V0.9.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
 
@@ -32,7 +33,7 @@ Applied: 20261215000300_sync_v1.sql
 1. 建立 GitHub Repository，包含完整專案（含隱藏目錄 `.github`）。
 2. 建立 Supabase Project，從 `cloud-config.example.js` 複製 `cloud-config.js`，填入 Project URL 與 publishable／anon key；**不可放入 DB 密碼、secret key、service_role**。
 3. 依 [CLOUD_V0.5.md](CLOUD_V0.5.md) 設定 Auth、已驗證 Email、必要的自訂 SMTP、GitHub Actions Secret `SUPABASE_DB_URL`（Session pooler，5432，TLS）、Variable `TB_AUTO_DEPLOY=true`、Pages Source = GitHub Actions。使用自己的網址取代教學範例。
-4. 推送 main。自動模式會依序執行 `supabase/migrations/` 三份 SQL，不需要手動執行 `setup.sql`；此檔為歷史 API V1 baseline，不是 V0.8 單檔安裝程式。
+4. 推送 main。自動模式會依序執行 `supabase/migrations/` 四份 SQL，不需要手動執行 `setup.sql`；此檔為歷史 API V1 baseline，不是 V0.9 單檔安裝程式。
 5. 確認 build、deploy，建立測試帳號及旅程並驗收。Supabase 預設寄信服務有限制；可由管理者在 Auth Users 中建立並核對 Email 的帳號，或自行設定 SMTP。
 
 ## 排查
@@ -46,7 +47,7 @@ Applied: 20261215000300_sync_v1.sql
 ## 測試指令
 
 ```sh
-for t in core finance planner render cloud tools multitrip assistant sync; do node "tests/$t.test.js" || exit 1; done
+for t in core finance planner render cloud tools multitrip assistant sync media; do node "tests/$t.test.js" || exit 1; done
 python -m unittest discover -s tests -p 'test_*.py'
 ```
 

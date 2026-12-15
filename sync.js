@@ -2,8 +2,8 @@
 (function(root){'use strict';
 const missing=Symbol('missing'), obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x), keys=x=>Object.keys(x), own=(x,k)=>Object.hasOwn(x,k)?x[k]:missing;
 function equal(a,b){if(a===b)return true;if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>equal(x,b[i]));if(obj(a)&&obj(b))return keys(a).length===keys(b).length&&keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));return false;}
-const collections=new Set(['members','events','expenses','shopping','tasks','places','repayments','flights','hotels','cars','packing','luggage','fileLinks']);
-const atomic=new Set(['members','expenses','repayments','shopping','luggage','fileLinks']);
+const collections=new Set(['members','events','expenses','shopping','tasks','places','repayments','flights','hotels','cars','packing','luggage','fileLinks','media']);
+const atomic=new Set(['members','expenses','repayments','shopping','luggage','fileLinks','media']);
 const records=a=>Array.isArray(a)&&a.every(x=>obj(x)&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length;
 function merge(base,local,remote){const conflicts=[];function fail(path){conflicts.push(path.join('.')||'旅程');return remote;}
  function walk(b,l,r,path){if(equal(l,r))return l;if(equal(b,l))return r;if(equal(b,r))return l;
