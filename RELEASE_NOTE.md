@@ -1,10 +1,21 @@
-# TravelBook V1.5.7 — Complete Demo & Shared Preparation
+# TravelBook V1.7.0 — Unified UI
 
-- Rebuilt the five-day Jeju local demo with 30 scheduled events, sourced addresses and 25 verified coordinate-bearing event entries. Remaining stops use address navigation only.
-- Updated demo expenses with valid dates, weighted, fixed-amount and equal splits; refreshed accommodation, flights, shopping, packing and preparation samples.
-- Exposed up/down reorder controls directly on itinerary cards; improved action wrapping and narrow-screen scrolling. Changed inbound route data is invalidated after reordering.
-- Added bidirectional shared preparation: family toggles update active members; member toggles update aggregate progress, with partial completion and all-member completion states. Preserves legacy checks and merges independent member changes.
-- Existing local/cloud trips are not replaced on upgrade. The explicit local demo reset replaces local data only; backup first.
-- Existing one-confirmation GitHub updater, free APIs and six historical SQL migrations retained. All editors should update to this version. Existing V1.5.6 illustrated PDF retained.
+## 新增與改善
+- 行程卡片移除「照片、收藏與其他操作」折疊區。地址、備註、營業及官方資訊直接顯示；照片選擇、地圖、導航、購物 DM、編輯、建立關聯伴手禮／記帳、排序與刪除整合為單一操作區，移除重複的刪除按鈕。
+- 景點名稱左側新增 ☆／★ 快捷收藏。未收藏點一下即可加入；已收藏點一下經確認後取消。依既有連結或名稱加座標／地址保守比對，避免同名異地誤合併；沿用全家共享收藏及既有權限。取消收藏移除該收藏的投票與附件關聯，保留原行程、記帳及商品。
+- 景點收藏、景點詳情及旅途中統一名稱／星號操作；照片選擇區在行程與收藏以整卡寬度顯示。手機工具列自然換行，維持日夜間對比、44px 主要操作及首末站排序限制。
+- 伴手禮卡片取消其他操作折疊，直接提供購買、編輯、商品照片、收據、建立記帳及刪除，避免重複入口。
+- 記帳優先顯示消費明細，結算及還款移至下方；記帳、設定、帳號密碼與新增／編輯表單資訊區預設展開，仍可按標題自行收合。儲存／取消按鈕固定於表單底部。
+- 18 頁、16 章完整圖解 PDF 更新至本版實際介面，保留可點擊章節目錄、章節書籤、返回目錄及版本發布檢查。
 
-Validation: 24 JS regression suites, 27 Python tests, 5 targeted Chromium widths and 3 expense regression widths. Production cloud, live routing and native phone verification remain pending.
+## 相容性
+- APP Version: 1.7.0; DB API: 1; Data Schema: 2; Sync: 1; Media: 1.
+- Database Migration Required: NO（相對 V1.6.0）。六份既有 Migration 保持原始內容。
+- 無新增付費 API、金鑰或 GitHub Secrets；保留免費匯率、天氣、景點及道路查詢。
+- 原有旅程及 Demo 資料不覆蓋；全家收藏使用原本 places 與 sourcePlace 欄位，不需轉換資料庫。
+- update.bat 保留 GitHub → Local 同步與一次 Y 安全更新。
+
+## 驗證
+- 26 組 JavaScript 回歸、27 項 Python 測試、5 種 Chromium 尺寸（320/390/430/768/1280 px），含日夜間版面及收藏、直達操作、選圖與匯率測試。
+- PDF 18 頁及 16 個章節跳轉、16 個返回目錄連結已驗證，並渲染檢視。
+- 正式 Supabase／GitHub、真實地圖與匯率服務、Windows BAT、iPhone Safari/PWA 實機仍待驗證。

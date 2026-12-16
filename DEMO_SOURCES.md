@@ -1,6 +1,6 @@
 # 濟州島五日 Demo 資料來源
 
-示範行程非預約，時間、金額、旅遊成員和住宿租車選擇均為示範。地址以官方景點或服務中心地址為準；部分地點未核實座標，保留空白。
+示範行程非預約，時間、金額、旅遊成員和住宿租車選擇均為示範。地址以官方景點或服務中心地址為準；31 筆行程皆使用已核對的公開景點／航廈位置；不是精確停車入口。
 
 | 地點 | 地址 | 來源 |
 |---|---|---|
@@ -23,3 +23,13 @@
 | 城山日出峰 | 284-12 Ilchul-ro, Seongsan-eup, Seogwipo-si, Jeju-do, South Korea | [官方資料](https://www.visitjeju.net/en/detail/view?contentsid=CONT_000000000500349) |
 | 涉地可支 | 262 Seopjikoji-ro, Seongsan-eup, Seogwipo-si, Jeju-do, South Korea | [官方資料](https://www.visitjeju.net/en/detail/view?contentsid=CONT_000000000500343) |
 | ECOLAND 森林小火車 | 1278-169 Beonyeong-ro, Jocheon-eup, Jeju-si, Jeju-do, South Korea | [官方資料](https://www.visitjeju.net/en/detail/view?contentsid=CONT_000000000500438) |
+
+## V1.7.0 新增定位與交通資料
+
+- 台中國際機場：國際航廈 24.25383, 120.59968（[OSM way 360808898](https://www.openstreetmap.org/way/360808898)、[Mapcarta](https://mapcarta.com/W360808898)）；地址依台中航空站官方網站，非跑道中心。
+- 濟州國際機場：33.5063344, 126.4952613（[Visit Jeju](https://m.visitjeju.net/en/detail/view?contentsid=CNTS_000000000019568)）。
+- LOTTE 租車：33.50895004, 126.5014788（[韓國公共資料入口](https://www.data.go.kr/data/15025689/standard.do)，地址依 LOTTE 官方資料）。
+- 翰林公園：33.38911, 126.24024（[OSM / Mapcarta](https://mapcarta.com/32378838)；與 [Visit Jeju](https://www.visitjeju.net/en/detail/view?contentsid=CONT_000000000500690) 同區）。
+- 李仲燮街：33.2455473, 126.5644088（[Visit Jeju](https://www.visitjeju.net/my/detail/view?contentsid=CNTS_000000000020199)）。
+- 示範航班 IT632 07:00 TW → 10:00 KR，扣除 1 小時時差為 120 分；IT633 20:15 KR → 21:30 TW，為 135 分。使用各地當地時間，非查詢到的即時航班或正式訂位。兩段不使用 OSRM，不捏造飛行距離；租車接駁各預留 15 分鐘（示範預算）。同機場報到到出發的站間移動填 0（報到停留另計）。
+- 自駕道路未預填虛構結果，開啟行程後才由 OSRM 查詢。

@@ -32,6 +32,9 @@ jobs:
           node tests/prep_search.test.js
           node tests/daily_flow.test.js
           node tests/demo_prep.test.js
+          node tests/v160.test.js
+          node tests/v170.test.js
+          python3 scripts/check-guide.py
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare static site (allowlist only)
         run: |

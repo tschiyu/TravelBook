@@ -1,11 +1,24 @@
-# V1.5.7 Test Report
+# V1.7.0 Test Report
 
-- PASS: 24 JavaScript regression suites (excluding credential-dependent cloud_live.test.js).
-- PASS: 27 Python migration and updater tests, including isolated real Git repositories.
-- PASS: demo_prep_browser.py at 320, 390, 430, 768 and 1280 px: visible up/down controls and click behavior, no page horizontal overflow, sample weight slider and conversion to fixed amounts with successful save, shared checkbox -> member -> partial family -> complete family.
-- PASS: expense_browser.py at 320, 390 and 1280 px: editor bounds, expense date filter, automatic reference FX (mock), manual override, service failure, sliders, receipt and saved totals; 13 other editor types and 13 main tabs checked.
-- PASS: demo_prep.test.js: 30 entries and sourced addresses, 25 coordinates, chronological time order, all expense totals, shared and individual check state, concurrent member edits, legacy fallback, copy/reset and reorder invalidation.
-- PASS: six historical migrations unchanged from V1.5.6.
+Baseline: V1.6.0. No production account, database or GitHub deployment was modified.
 
-## Limitations
-Browser storage and external API responses mocked. No production Supabase, actual routing, iPhone Safari or Windows BAT acceptance performed. Not all earlier browser suites were rerun. Some historical browser fixtures target older demo contents and may need adaptation. Five entries use address-only navigation; exact parking/entrance or live road duration not verified. Sample costs, times and bookings are illustrative. The V1.5.6 PDF is unchanged; README documents the new behaviors. Shared preparation uses the existing data schema, so all editors should upgrade to avoid inconsistent old-client interpretation. No SQL migrations or paid API additions.
+| Test | Result |
+|---|---|
+| Node JavaScript regression suites (excluding cloud_live) | 26/26 PASS |
+| Python unittest migration/updater integration | 27/27 PASS |
+| Chromium 320 / 390 / 430 / 768 / 1280 px | 5/5 PASS |
+| Direct event actions, exactly one edit/delete/move-up/move-down/add-shop/add-expense control | PASS |
+| Star on left of title; add/remove shared favorite with state verification; existing data retained | PASS |
+| Conservative matching; no duplicate favorite, other-place homonym not matched | PASS |
+| First and last stop controls; existing reorder tests | PASS |
+| Photo chooser full card width and direct upload action | PASS |
+| Shop controls not hidden; edit action unique | PASS |
+| Light/dark page layout: 15 pages checked at each width, horizontal overflow check | PASS |
+| Shop FX and conversion; default auto route and opt-out | PASS (service doubles) |
+| 31 Demo stops; timezone-adjusted flights; no flight road routing | PASS |
+| PDF release version, 18 pages, 16 chapter targets, 16 return-to-contents links, bookmarks | PASS |
+| PDF page rendering and visual review | PASS |
+| Existing six SQL files | Byte-identical to V1.6.0 |
+| Production services and physical devices | Not tested |
+
+Browser: `python tests/v170_browser.py <output-directory>` uses real Chromium and deterministic storage/service doubles (Supabase, Frankfurter, Open-Meteo, OSRM, Photon, MapLibre). Existing full historical browser workflows were not all rerun; latest browser test covers current unified controls, two themes, 15 pages and recent FX/route behavior, but does not replace iOS Safari testing. The guide was regenerated from current screenshots and its navigation targets were checked with a PDF parser. `cloud_live.test.js` was not executed. Git integrations use isolated repositories. Windows BAT execution is pending. Existing authenticated cloud sharing and read-only controls are retained; no real remote database or production accounts were accessed. Removing a shared favorite deletes its collection metadata, votes and attachment references, while keeping itinerary, expenses and products. All changed code passed regression and source syntax checks. The PDF release gate checks metadata and outline/link markers; semantic content requires review on every release.

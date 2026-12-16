@@ -1,6 +1,6 @@
 const C=require('../core'),S=require('../sync'),a=require('node:assert/strict');
 const s=C.demoSeed(),ids=C.activeMembers(s).map(m=>m.id),task=s.tasks.find(t=>!t.owner).id;
-a.equal(s.events.length,30);a.ok(s.events.every(e=>e.address&&e.official));a.equal(s.events.filter(C.coords).length,25);
+a.equal(s.events.length,31);a.ok(s.events.every(e=>e.address&&e.official));a.equal(s.events.filter(C.coords).length,31);
 for(const date of C.days(s)){const rows=s.events.filter(e=>e.date===date);a.ok(rows.every((e,i)=>!i||e.time>=rows[i-1].time));}
 for(const e of s.expenses){a.equal(Object.values(C.shares(e)).reduce((n,x)=>n+x,0),C.twd(e));a.ok(e.date);if(e.event)a.equal(s.events.find(x=>x.id===e.event).date,e.date);}
 a.deepEqual(s.expenses.map(e=>e.method),['weight','amount','equal','equal']);a.equal(s.expenses[0].allocation.m8,1);a.equal(s.luggage.length,16);a.equal(s.packing.length,8);a.equal(s.hotels[0].checkout,s.trip.end);

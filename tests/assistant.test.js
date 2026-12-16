@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../core.js');
-const s=C.seed();assert.equal(C.VERSION,'1.5.7');assert.equal(C.DB_API_VERSION,1);assert.equal(C.DATA_SCHEMA_VERSION,2);assert.equal(C.summary(s).total,107095);
+const s=C.seed();assert.equal(C.VERSION,'1.7.0');assert.equal(C.DB_API_VERSION,1);assert.equal(C.DATA_SCHEMA_VERSION,2);assert.equal(C.summary(s).total,107095);
 const luggage={id:'l1',owner:'m1',leg:'去程',kind:'托運',limit:'20',actual:'21.125',note:'test'};
 s.luggage.push(luggage);s.packing.push({id:'p1',owner:'m2',title:'衣物',kind:'托運',qty:2,weight:'0.25',packed:false,note:''});
 assert.deepEqual(C.luggageStatus(luggage),{limit:20000,actual:21125,remaining:-1125});assert.equal(C.luggageStatus({...luggage,actual:''}).remaining,null);assert.equal(C.luggageStatus({...luggage,actual:'0'}).remaining,20000);assert.equal(C.memberUsed(s,'m2'),true);
