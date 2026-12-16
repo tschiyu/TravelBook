@@ -215,3 +215,76 @@ main .travel-big{display:flex;flex-wrap:wrap;gap:6px}main .travel-big button,mai
 .travel-stop .row>div{flex:1 1 180px;min-width:0}.travel-stop .record-title{flex-wrap:nowrap}.travel-stop .record-title h3{flex:1}.travel-stop .record-title .favorite-star{flex:0 0 44px}.dm-product .empty-photo{min-height:70px;color:var(--muted);font-size:.85rem}.record-actions .linkbtn{text-decoration:none}.record-actions .dm-entry>a{margin:0}.unified-record .inline-place-detail .linkbtn{padding:5px 8px}.record-title button:focus-visible,.record-actions button:focus-visible,.record-actions a:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 
 .unified-preview>.loc-photo-chooser{grid-column:1/-1;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.unified-preview>.loc-photo-chooser p{flex-basis:100%;margin:0}.unified-preview>.loc-photo-chooser button{min-height:44px;white-space:normal;max-width:100%}
+
+/* Travel prints. The page stays neutral, while the artwork uses its own paper palette. */
+@font-face{font-family:TravelPen;font-weight:700;font-display:swap;src:url("assets/Caveat.ttf") format("truetype")}
+.daily-map .map-art-actions{display:flex;gap:7px;flex-wrap:wrap;margin:0}
+.daily-map .map-art-actions button{min-height:40px;flex:1 1 auto;white-space:nowrap}
+#poster-dialog{width:min(calc(100% - 18px),680px);max-width:none;max-height:calc(100vh - 18px);max-height:calc(100dvh - 18px);overflow:hidden;padding:0}
+#poster-dialog[open]{display:flex;flex-direction:column}
+#poster-dialog [hidden]{display:none!important}
+#poster-dialog .print-heading,#poster-dialog #poster-pages{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#poster-dialog .print-heading{padding:12px 18px 8px}
+#poster-title{font-size:19px;margin:0}
+#poster-dialog .print-choice,#poster-dialog .print-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:9px}
+#poster-dialog .print-choice{padding:0 18px 13px}
+#poster-dialog select{font:inherit;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:11px;padding:7px;min-width:0;width:100%}
+#poster-dialog button{min-height:40px;min-width:0;padding:7px 9px;white-space:nowrap}
+#poster-dialog button[aria-pressed=true]{background:var(--green);color:var(--white)}
+#poster-scroll{background:var(--paper);border-block:1px solid var(--line);min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px}
+#poster-canvas{width:100%;display:block;box-shadow:var(--shadow);border-radius:5px;max-width:none;height:auto;margin:0 auto}
+#poster-canvas.print-full{width:max(1150px,160%)}
+#poster-message{font-size:13px;color:var(--muted);margin:9px 2px 0}
+#poster-dialog .print-footer{padding:12px 18px max(10px,env(safe-area-inset-bottom));flex:none}
+#poster-dialog .print-actions{grid-template-columns:1fr 1.3fr}
+#poster-dialog .print-footer small{display:block;margin-top:6px;font-size:12px}
+#poster-dialog #poster-pages{margin-bottom:9px}
+@media(max-width:430px),(max-height:520px){
+ #poster-dialog .print-heading{padding:6px 10px}
+ #poster-dialog .print-footer{padding:8px 10px max(7px,env(safe-area-inset-bottom))}
+ #poster-dialog .print-choice{padding:0 10px 8px}
+ #poster-scroll{padding:7px}
+ #poster-dialog select{font-size:16px}
+ #poster-dialog .print-footer small{font-size:11px}
+}
+@media(max-height:495px){
+ #poster-dialog[open]{display:block;overflow:auto}
+ #poster-scroll{max-height:65vh}
+}
+
+
+/* TravelBook 2.0 • print controls */
+#poster-dialog .print-heading,#poster-dialog .print-choice{flex:none}
+#poster-dialog .print-themes{padding-top:0;row-gap:6px}
+#poster-dialog .print-layer{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:41px;font-size:15px;cursor:pointer;border:1px solid var(--line);border-radius:11px;background:var(--white);color:var(--ink);white-space:nowrap}
+#poster-dialog .print-layer input{height:18px;width:18px;min-height:0;min-width:0;flex:none;margin:0;accent-color:var(--green)}
+#poster-dialog .print-layer:has(:checked){border-color:var(--green);color:var(--green)}
+#poster-hint{grid-column:1 / -1;font-size:12px;line-height:1.45}
+#poster-scroll{flex:auto;min-height:min(170px,32vh)}
+#poster-credit{display:block;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+#poster-credit a{color:var(--green);text-decoration:underline}
+@media(max-height:600px){
+ #poster-dialog[open]{display:block;overflow:auto}
+ #poster-scroll{max-height:66vh}
+}
+@media(max-width:360px){
+ #poster-dialog .print-layer{gap:5px;font-size:14px}
+ #poster-dialog .print-choice{column-gap:6px}
+ #poster-dialog .print-choice select{padding:5px}
+}
+
+
+#poster-dialog #poster-customize{margin-left:auto;font-size:14px}
+#poster-dialog #poster-close{width:40px;flex:none}
+#poster-dialog .print-picker-bar{position:sticky;top:0;z-index:2;padding:4px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;background:var(--paper)}
+#poster-picker p{margin:5px 0 10px;font-size:13px}
+#poster-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px;padding-bottom:15px}
+#poster-dialog #poster-icons button{padding:5px 4px 6px;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.3;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:9px}
+#poster-dialog #poster-icons button[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+#poster-icons span{display:block;width:100%;aspect-ratio:1;margin-bottom:4px;border-radius:6px;background-color:white;background-repeat:no-repeat}
+@media (max-width:365px){
+ #poster-dialog .print-heading{gap:5px}
+ #poster-dialog #poster-customize{padding-inline:8px}
+ #poster-dialog #poster-title{font-size:17px}
+}
+

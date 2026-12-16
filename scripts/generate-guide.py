@@ -1,4 +1,4 @@
-"""Build the current release guide from real app screenshots (tests/v170_browser.py).
+"""Build the current guide from UI screenshots and poster exports. See tests/v170_browser.py and scripts/print-samples.cjs.
 Usage: python scripts/generate-guide.py /path/to/current/screenshots
 Requires reportlab, Pillow and a CJK TrueType font. TB_GUIDE_FONT can override the font path.
 This guide text must be reviewed and updated for each release; do not just change the version.
@@ -17,7 +17,7 @@ from xml.sax.saxutils import escape
 from PIL import Image
 R=Path(__file__).resolve().parents[1]; S=Path(sys.argv[1]); version=re.search(r"const VERSION='([^']+)'",(R/'core.js').read_text()).group(1)
 font=os.environ.get('TB_GUIDE_FONT','/usr/share/fonts/truetype/arphic/uming.ttc');pdfmetrics.registerFont(TTFont('TC',font,subfontIndex=0))
-W,H=A4; c=canvas.Canvas(str(R/'assets/TravelBook_User_Guide.pdf'),pagesize=A4);c.setTitle(f'TravelBook V{version} User Guide');c.setAuthor('TravelBook');c.setSubject('Illustrated user guide with clickable contents; current release screenshots; simulated service data')
+W,H=A4; c=canvas.Canvas(str(R/'assets/TravelBook_User_Guide.pdf'),pagesize=A4);c.setTitle(f'TravelBook V{version} User Guide');c.setAuthor('TravelBook');c.setSubject('Illustrated user guide with clickable contents; app screenshots and current travel prints; simulated service data')
 ink='#18363A';green='#1C6258';soft='#E7F1EE';muted='#52636E';line='#D4E0DC';paper='#F7FAF8';gold='#C68A35'
 # (title, subtitle, screenshot1, caption1, screenshot2, caption2, detailed steps, caution)
 chapters=[
@@ -35,8 +35,20 @@ chapters=[
 ('選擇日期','底部行程 → 點 DAY 日期。日期列可以左右滑動；桌面可用行程與地圖並排。'),('修改景點','點名稱進詳情；按編輯可改時間、分類、停留。星號在名稱左邊，點擊即可收藏；照片選擇及所有操作直接顯示。'),('改變順序','直接使用卡片上的向上／向下按鈕，或拖曳排序。首站／末站不適用的方向按鈕停用；受影響的道路會重新判斷。'),('刪除或取消','按 × 再確認刪除。相關記帳及商品不會被連帶刪除；若只是暫時不去，可改狀態為取消。')],'已填寫的預約時間不會因排序被自動改寫，請自行核對停留及交通時間。'),
 ('搜尋景點與收藏','用中文、英文或當地名稱，直接帶入位置','fab','右下＋：地圖、區域搜尋、收藏','places','收藏：投票、定位與加入行程',[
 ('從地圖選擇','行程右下＋ → 從地圖選擇。載入地圖、移動區域、搜尋公開景點或點選位置，選結果加入當日。'),('選區域搜尋','輸入關鍵字與區域，例如「史努比」及「韓國」。系統會嘗試 Snoopy Garden、韓文等別名，並顯示地址候選。'),('從收藏選擇','選收藏後直接加入本日，保留已有名稱、地址、位置及停留資料。收藏頁可投票、查看或編輯；點亮星號代表全家收藏，取消須確認。'),('定位既有景點','編輯行程 → 搜尋地點；選正確候選後儲存。若查不到，換當地名稱、地圖選點或先保留名稱。')],'Photon／百科資料不是完整商家資料庫。搜尋只使用公開景點名稱，請勿輸入私人住址。'),
-('地圖、道路與行程流程','看清整日順序與站間交通，不必逐段手算','map','地圖模式：載入實際地圖與查詢控制','flow','流程：時間軸、交通與停留',[
+('地圖、道路與行程流程','看清整日順序與站間交通，不必逐段手算','print_arrival','同一份地圖資料可畫成旅行圖。航班另列。','flow','流程：時間軸、交通與停留',[
 ('開啟每日地圖','切換地圖；若尚未載入，按載入實際地圖。圖釘依站點編號，拖曳、縮放、點圖釘看景點。'),('自動補道路','預設開啟查詢待補道路，僅對已定位的相鄰自駕／步行路段、具編輯權限的當日查詢。每批最多 8 段、節流及失敗冷卻。'),('看懂路線','實線代表已取得 OSRM 道路，虛線只表示行程順序，非實際道路。手填交通資料優先；可點交通按鈕改方式與時間。'),('流程與航班','切流程看起點、終點、已知時間。跨國航班不使用開車估算，Demo 按當地時間及時差填 120／135 分鐘。')],'公開 OSRM 會收到相鄰座標。若含私人住址，應先停用自動道路；此設定保留在裝置。非即時交通。'),
+('製作插畫旅行圖','同一份行程可做成每日路線或全程總覽，旅伴用手機就能看圖。','print_taiwan','台灣環島｜用日期色彩對照每天的路線。','print_japan','京都一日｜從第 1 站沿箭頭讀到第 6 站。',[
+('從每日地圖開始','在「行程」選一天，切到「地圖」，點「產生旅行圖」。即使沒有先載入實際地圖，也能使用內附素材製圖。'),
+('切換單日和全程','日期選單可換天。「全程總覽」會標出每天的代表站點，再按一次回到原先那天。單日圖按編號和箭頭讀，第二排從右往左。'),
+('核對路線','實線沿已查到的道路繪製，虛線表示站序。沒有定位的景點會保留在清單，路線在該站中斷。想修正順序，請關閉預覽，到行程用上下箭頭調整。'),
+('下載清晰的圖片','按「放大預覽」檢查文字，再按「下載 PNG」儲存這一頁。單日每頁最多 8 站，總覽每頁最多 6 天。有多頁時，請翻到下一頁再下載。')],
+'圖片寬 2160 像素。總覽會縮短過長的站名，密集處會省略部分圖示。分享前請確認行程日期、住宿及私人地點。'),
+('換畫風、插畫與街道','讓同一份行程呈現不同風格，沒有座標時也能做成有時間表的手帳。','print_winter','雪國小鎮｜以冬季景色襯托芬蘭路線。','print_alps','瑞士山林｜沒有座標，按時間和站序閱讀。',[
+('選擇畫風','預設依旅程名稱、當日主題、景點與座標配圖。點「畫風 · 自動選擇」可以改用歐洲古城、山林步道、雪國小鎮、海島田園等 8 種畫風。'),
+('替換一站的插畫','點「換插畫」，用選單選一站，再點喜歡的圖。可從 57 張插畫中選擇。要撤銷時，選回該站按「恢復自動」。關閉預覽前請先下載。'),
+('依資料調整版面','縮放範圍合適時會畫出海岸。市區以站點和路線為主。全頁都沒有座標時顯示「尚未定位」，插畫按站序排列。補好定位後再開預覽即可重畫。'),
+('需要街道時再勾選','勾「疊加街道」會向 OpenFreeMap 查詢目前圖幅，不需金鑰。裝置無法顯示或網路逾時時，會自動使用本機插畫。')],
+'插畫僅供辨認行程，請用實際地圖導航。換圖只套用於這次預覽。若要完全離線，請先連網完成快取，並注意獨立的道路與天氣查詢設定。'),
 ('記帳、日期與匯率','把外幣支出換算成台幣，並附上收據','expense_edit','新增／編輯記帳：日期、匯率、付款人','expenses','消費清單：分類、預算、結算',[
 ('新增支出','記帳 → ＋記帳，輸入消費項目、日期、分類、付款人、幣別及原幣金額。'),('參考匯率','Frankfurter v2 自動取得每日參考值；過去日期用歷史資料、未來日期用最新參考值。台幣固定 1，可更新或手動輸入。'),('關聯與照片','選日期後只顯示當日行程。可從相簿選收據，儲存時一併加入；既有記帳也可從卡片附加其他圖片。'),('核對再儲存','確認台幣換算、付款人、分攤及照片後儲存。已儲存匯率不會因未來市場變動而重新計價。')],'匯率是每日參考值，不等同刷卡實際匯率。若 API 異常，請自行填入正確匯率。'),
 ('分攤、結算與還款','均分、比例或指定金額，讓家庭帳務可核對','split','分攤區：成員及比例／指定金額操作','expenses','往下查看費用結算與還款紀錄',[
@@ -71,30 +83,40 @@ def head(n,k,title,sub):
  rect(0,0,W,H,paper);rect(0,H-9,W,9,green);c.drawImage(str(R/'assets/icon-192.png'),32,H-62,34,34,mask='auto');txt(76,H-45,'TravelBook 旅伴',15,green);txt(W-115,H-45,f'CHAPTER {k:02d}',10,green);txt(32,H-98,title,25);para(32,H-111,sub,W-64,12,16,muted);footer(n)
 
 def shot(name,caption,x,top,w,h,caption_color=muted):
- im=Image.open(S/(name+'.png')).convert('RGB');iw,ih=im.size;scale=min(w/iw,h/ih);dw,dh=iw*scale,ih*scale;xx=x+(w-dw)/2;yy=top-dh
- rect(xx-4,yy-4,dw+8,dh+8,'#FFFFFF',8,line);c.drawImage(ImageReader(im),xx,yy,dw,dh);para(x,top-h-11,caption,w,10,13,caption_color)
+ src=S/(name+'.png');src=src.with_suffix('.jpg') if name.startswith('print_') and src.with_suffix('.jpg').is_file() and (not src.exists() or src.with_suffix('.jpg').stat().st_mtime>=src.stat().st_mtime) else src
+ im=ImageReader(str(src));iw,ih=im.getSize();scale=min(w/iw,h/ih);dw,dh=iw*scale,ih*scale;xx=x+(w-dw)/2;yy=top-dh
+ rect(xx-4,yy-4,dw+8,dh+8,'#FFFFFF',8,line);c.drawImage(im,xx,yy,dw,dh);para(x,top-h-11,caption,w,10,13,caption_color)
 
 def step(n,title,body,y):
  c.setFillColor(HexColor(green));c.circle(43,y-8,10,fill=1,stroke=0);c.setFont('Helvetica-Bold',10);c.setFillColor(HexColor('#FFFFFF'));c.drawCentredString(43,y-11,str(n));txt(61,y-11,title,12,green);h=para(61,y-18,body,W-96,10.5,14);return y-max(42,h+23)
 
 # Cover
 rect(0,0,W,H,green);c.bookmarkPage('cover');c.addOutlineEntry('封面','cover',0,False)
-c.drawImage(str(R/'assets/icon-192.png'),44,H-116,64,64,mask='auto');txt(44,H-159,'TravelBook 旅伴',35,'#FFFFFF');txt(44,H-198,'完整圖解操作手冊',27,'#FFFFFF');txt(44,H-230,f'V{version}  |  Unified UI & User Guide',15,'#D8EBE2');para(44,H-253,'從註冊、規劃行程、地圖與交通，到家庭記帳、購物、行前準備及雲端協作。',W-88,15,22,'#FFFFFF');shot('home','當版首頁實際介面；天氣為模擬回傳。',W/2-113,H-335,226,365,'#D8EBE2');rect(44,62,W-88,44,'#FFFFFF',10);txt(62,78,'開始閱讀  ·  點選進入章節目錄',15,green);c.linkRect('','contents',(44,62,W-44,106),relative=0,thickness=0);c.showPage()
+c.drawImage(str(R/'assets/icon-192.png'),44,H-116,64,64,mask='auto');txt(44,H-159,'TravelBook 旅伴',35,'#FFFFFF');txt(44,H-198,'完整圖解操作手冊',27,'#FFFFFF');txt(44,H-230,f'V{version}  |  World Travel Maps',15,'#D8EBE2');para(44,H-253,'從註冊、規劃行程、地圖、交通與插畫旅行圖，到家庭記帳、購物、行前準備及雲端協作。',W-88,15,22,'#FFFFFF');shot('print_taiwan','台灣環島旅行圖  ·  見第 09、10 章',W/2-113,H-317,226,345,'#D8EBE2');rect(44,62,W-88,44,'#FFFFFF',10);txt(62,78,'開始閱讀  ·  點選進入章節目錄',15,green);c.linkRect('','contents',(44,62,W-44,106),relative=0,thickness=0);c.showPage()
 # Contents
 rect(0,0,W,H,paper);rect(0,H-9,W,9,green);c.bookmarkPage('contents');c.addOutlineEntry('章節目錄','contents',0,False);txt(32,H-53,'章節目錄',29,green);para(32,H-68,'點擊任一章節跳轉。每頁右下「返回目錄」可快速返回；PDF 閱讀器也可使用章節書籤。',W-64,12,17,muted)
 for i,item in enumerate(chapters):
- col=i//8; row=i%8;x=32+col*(W/2-8);y=H-132-row*66;w=W/2-40
+ col=i//9; row=i%9;x=32+col*(W/2-8);y=H-127-row*61;w=W/2-40
  rect(x,y-51,w,53,'#FFFFFF',8,line);txt(x+12,y-19,f'{i+1:02d}',13,green);txt(x+39,y-20,item[0],12,ink);txt(x+w-36,y-40,f'{i+3:02d}',10,muted);c.linkRect('',f'ch{i+1}',(x,y-51,x+w,y+2),relative=0,thickness=0)
-para(32,160,'說明：畫面皆取自 V'+version+' 實際 Chromium 介面，外部服務、登入及天氣採測試資料；非正式預約、即時道路或實際帳務。網站實際可用性依外部免費服務而定。',W-64,11,16,muted);footer(2,False);c.showPage()
+para(32,150,'旅行圖由 V'+version+' 依測試行程匯出，日期和地點僅供示範。操作未變的頁面沿用前版截圖，登入、天氣與帳務皆使用示範資料。',W-64,11,16,muted);footer(2,False);c.showPage()
 # Chapters
 for k,(title,sub,p1,cap1,p2,cap2,steps,tip) in enumerate(chapters,1):
  c.bookmarkPage(f'ch{k}');c.addOutlineEntry(f'{k:02d} {title}',f'ch{k}',0,False);head(k+2,k,title,sub);top=H-140
  shot(p1,cap1,34,top,252,309);shot(p2,cap2,309,top,252,309)
  y=top-345
+ if k in (9,10):
+  row=['行程','地圖','產生旅行圖','全程總覽','下載 PNG'] if k==9 else ['畫風','換插畫','選擇站點','點選插畫','下載 PNG']
+  for n,label in enumerate(row):
+   x=32+109*n
+   rect(x,y-21,94,23,green if n==4 else soft,7)
+   c.setFont('TC',10);c.setFillColor(HexColor('#FFFFFF' if n==4 else green));c.drawCentredString(x+47,y-13,label)
+   if n<4:
+    c.setLineWidth(1); c.setStrokeColor(HexColor(green));c.line(x+97,y-9,x+105,y-9);c.line(x+102,y-6,x+105,y-9);c.line(x+102,y-12,x+105,y-9)
+  y-=32
  for j,(st,body) in enumerate(steps,1):y=step(j,st,body,y)
  # Bottom tip; keep page footer clear. Dynamic layout sanity check.
- if y<90: raise RuntimeError(f'Chapter {k} overflow {y}')
- rect(32,49,W-64,49,soft,8);h=para(43,91,'注意：'+tip,W-86,10,13,green)
+ if y<98: raise RuntimeError(f'Chapter {k} overflow {y}')
+ rect(32,49,W-64,49,soft,8);h=para(43,91,tip,W-86,10,13,green)
  if h>42: raise RuntimeError(f'Chapter {k} note overflow')
  c.showPage()
 c.save()

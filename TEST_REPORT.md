@@ -1,24 +1,32 @@
-# V1.7.0 Test Report
+# TravelBook V2.0.0 測試報告
 
-Baseline: V1.6.0. No production account, database or GitHub deployment was modified.
+2026-12-16 ｜ 以 V1.8.0 完整版為升級起點
 
-| Test | Result |
-|---|---|
-| Node JavaScript regression suites (excluding cloud_live) | 26/26 PASS |
-| Python unittest migration/updater integration | 27/27 PASS |
-| Chromium 320 / 390 / 430 / 768 / 1280 px | 5/5 PASS |
-| Direct event actions, exactly one edit/delete/move-up/move-down/add-shop/add-expense control | PASS |
-| Star on left of title; add/remove shared favorite with state verification; existing data retained | PASS |
-| Conservative matching; no duplicate favorite, other-place homonym not matched | PASS |
-| First and last stop controls; existing reorder tests | PASS |
-| Photo chooser full card width and direct upload action | PASS |
-| Shop controls not hidden; edit action unique | PASS |
-| Light/dark page layout: 15 pages checked at each width, horizontal overflow check | PASS |
-| Shop FX and conversion; default auto route and opt-out | PASS (service doubles) |
-| 31 Demo stops; timezone-adjusted flights; no flight road routing | PASS |
-| PDF release version, 18 pages, 16 chapter targets, 16 return-to-contents links, bookmarks | PASS |
-| PDF page rendering and visual review | PASS |
-| Existing six SQL files | Byte-identical to V1.6.0 |
-| Production services and physical devices | Not tested |
+## 自動化與發布檢查
 
-Browser: `python tests/v170_browser.py <output-directory>` uses real Chromium and deterministic storage/service doubles (Supabase, Frankfurter, Open-Meteo, OSRM, Photon, MapLibre). Existing full historical browser workflows were not all rerun; latest browser test covers current unified controls, two themes, 15 pages and recent FX/route behavior, but does not replace iOS Safari testing. The guide was regenerated from current screenshots and its navigation targets were checked with a PDF parser. `cloud_live.test.js` was not executed. Git integrations use isolated repositories. Windows BAT execution is pending. Existing authenticated cloud sharing and read-only controls are retained; no real remote database or production accounts were accessed. Removing a shared favorite deletes its collection metadata, votes and attachment references, while keeping itinerary, expenses and products. All changed code passed regression and source syntax checks. The PDF release gate checks metadata and outline/link markers; semantic content requires review on every release.
+| 項目 | 結果 | 驗證範圍 |
+|---|---|---|
+| JavaScript | 語法檢查通過 | 主程式、圖資、測試與建置腳本 |
+| Node.js 24 | 28 組回歸測試通過 | 含 atlas、poster、行程、購物、分帳、收藏、準備清單、搜尋、離線快取與同步流程。排除需正式帳號的 cloud_live 測試 |
+| Python | 27 項測試通過 | 更新工具與本機 Git 操作 |
+| 自動升級 | 通過 | 在暫存目錄解壓 V1.8.0，建立測試工作目錄與本機 Git 遠端，執行 V2.0.0 的 scripts/update.py。輸入路徑及一次 Y，提交後兩端版本一致。逐一比對 105 個發布檔案，保留既有 cloud-config.js |
+| 隨附手冊 | 通過 | 20 頁、18 章、20 個書籤、37 個內部連結。核對目錄與返回頁碼，檢查第 9、10 章新版旅行圖操作說明，渲染檢視版面 |
+| 作品集 | 通過 | 獨立 PDF 共 10 頁、10 個書籤、90 個頁面連結 |
+| 完整 ZIP | 通過 | 105 個檔案，使用與更新工具一致的清單。檢查壓縮檔、解壓內容、PWA 快取檔案與 GitHub Pages 發布清單內的製圖素材。原有 6 份 SQL 與 V1.8.0 逐位元組相同 |
+
+## 旅行圖實際繪製
+
+- 使用 Node.js 的 @napi-rs/canvas 載入隨附的插畫、字型和海岸線，實際呼叫製圖程式，輸出 13 張寬 2160 像素的 PNG。涵蓋 8 款主題、濟州專屬底圖、全程總覽與單日圖，包含京都、台灣、首爾、芬蘭、巴黎、沖繩、濟州、瑞士與埃及等範例。
+- 另繪製 10 張測試圖，檢查國際換日線、完全未定位、混合定位、重複座標、長名稱、道路折線、17 站及 8 天分頁、模擬街道圖層與缺少素材的情況。跨頁保留前一站的銜接資訊。
+- 以測試資料驗證 57 張插畫、自動選圖與手動換圖、畫風切換、街道圖層取消與逾時、載入失敗的本機替代效果、非同步請求的先後順序。快取測試涵蓋舊版清理和版本隔離。
+
+## 測試限制
+
+圖像匯出使用真實 Canvas。操作介面、外部資料與 MapLibre 生命週期採用模擬環境。沒有在實體手機、完整瀏覽器、Windows 批次檔環境或公開街道服務上執行端到端測試。未連線正式 Supabase、推送使用者的 GitHub 或發布網站。
+
+## 部署後確認
+
+1. 從「設定與備份 → 安裝與更新」確認版本，按右上角「？」開啟手冊並點第 9、10 章。
+2. 以自己的旅程進入「行程 → 地圖 → 產生旅行圖」，核對單日站序，切到全程總覽，下載 PNG。在手機相簿或下載資料夾確認圖像可開啟。
+3. 在網路可用時勾選「疊加街道」，確認底圖與署名。關閉後，待新版離線快取完成，再離線開啟已存於本機的旅程並測試預設繪圖。
+

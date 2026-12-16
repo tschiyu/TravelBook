@@ -26,13 +26,13 @@ with sync_playwright() as p:
             page.evaluate(f"setTab('{tab}')");assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,tab)
         page.evaluate("detailSelection={target:'event|'+state.events[0].id,scope:detailScope()};setTab('detail')");assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         if OUT and width==390:
-            page.evaluate("setTab('home')");page.screenshot(path=str(OUT/'TravelBook_V1.7.0_dark.png'))
+            page.evaluate("setTab('home')");page.screenshot(path=str(OUT/'TravelBook_V2.0.0_dark.png'))
         page.evaluate("setTab('settings')");page.locator('#appearance-mode').select_option('system');page.emulate_media(color_scheme='dark');page.wait_for_function("document.documentElement.dataset.theme==='dark'");page.emulate_media(color_scheme='light');page.wait_for_function("document.documentElement.dataset.theme==='light'");page.locator('#appearance-mode').select_option('light');assert page.evaluate("localStorage.getItem(THEME_KEY)==='light'")
         if OUT and width==390:
-            page.evaluate("setTab('home')");page.screenshot(path=str(OUT/'TravelBook_V1.7.0_light.png'))
+            page.evaluate("setTab('home')");page.screenshot(path=str(OUT/'TravelBook_V2.0.0_light.png'))
         page.evaluate("setTab('settings');editor('trip')");page.locator('#weather-city-query').fill('韓國');page.locator('[data-action=weather-editor-search]').click();page.locator('#weather-city-results [data-id=city-KR-Jeju-City]').click();assert page.evaluate("document.querySelector('#editor').elements.weatherName.value==='濟州市'");page.locator('#editor button[type=submit]').click();page.wait_for_function("state.trip.weatherName==='濟州市'")
         page.evaluate("setTab('tools')");page.locator('[data-action=tool-weather]').click();page.wait_for_function("toolWeather?.title==='濟州市'");assert '近期天氣' in page.locator('#main').inner_text();assert page.evaluate("weatherCalls.some(x=>x.includes('latitude=33.50972'))")
-        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V1.7.0_weather.png'))
+        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.0.0_weather.png'))
         page.locator('#weather-tool-query').fill('仁川');page.locator('[data-action=weather-tool-search]').click();page.locator('#weather-tool-results [data-id=weather-123]').wait_for();assert page.locator('#weather-tool-results button').count()==1;assert page.evaluate("weatherCalls.some(x=>x.includes('countryCode=KR'))");page.locator('#weather-tool-results [data-id=weather-123]').click();page.wait_for_function("state.trip.weatherName==='仁川'&&toolWeather?.title==='仁川'")
         if width==390:
             page.locator('#weather-tool-query').fill('失敗');page.locator('[data-action=weather-tool-search]').click();page.wait_for_function("document.querySelector('#weather-tool-results').textContent.includes('offline')");assert page.evaluate("state.trip.weatherName==='仁川'")
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         page.locator('#weather-city-results [data-id=city-KR-Jeju-City]').click();assert page.evaluate("document.querySelector('#editor').elements.weatherName.value==='濟州市'")
         assert page.evaluate("document.querySelector('#dialog').scrollWidth<=document.querySelector('#dialog').clientWidth+1")
         if OUT and width==390:
-            page.locator('.new-cover-box').scroll_into_view_if_needed();page.screenshot(path=str(OUT/'TravelBook_V1.7.0_cover.png'))
+            page.locator('.new-cover-box').scroll_into_view_if_needed();page.screenshot(path=str(OUT/'TravelBook_V2.0.0_cover.png'))
         page.locator('#editor button[type=submit]').click();page.wait_for_function("state.trip.title==='封面測試'&&C.mediaFor(state,'cover','cover').length===1")
         assert page.evaluate("C.MEDIA_DATA.test(C.mediaFor(state,'cover','cover')[0].src)&&state.trip.weatherName==='濟州市'");page.locator('.hero-photo').wait_for();assert page.evaluate("document.querySelector('.hero-photo').src.startsWith('data:image/jpeg')")
         assert not errors,errors

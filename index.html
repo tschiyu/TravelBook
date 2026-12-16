@@ -1,1 +1,41 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c6258"><meta name="apple-mobile-web-app-capable" content="yes"><title>TravelBook 旅伴</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon-192.png?v=100"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=100"><script>(function(){try{var m=localStorage.getItem("travelbook.appearance.v1")||"system";document.documentElement.setAttribute("data-theme",m==="dark"||(m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light")}catch(e){}})()</script><link rel="stylesheet" href="style.css"><script src="core.js" defer></script><script src="cloud-config.js" defer></script><script src="cloud.js" defer></script><script src="sync.js" defer></script><script src="cloud-ui.js" defer></script><script src="planner.js" defer></script><script src="tools.js" defer></script><script src="assistant.js" defer></script><script src="media.js" defer></script><script src="app.js" defer></script></head><body><header class="top"><button class="brand" data-tab="home"><img class="logo" src="assets/icon-192.png" alt="" width="36" height="36"><span>TravelBook <small>旅伴</small></span></button><div class="topright"><button id="trip-switch" class="secondary" data-tab="library" aria-label="切換旅程"></button><button id="quick-top" class="iconbtn" data-action="quick-add" aria-label="快速新增">＋</button><span id="net" class="pill">本機模式</span><button data-tab="settings" class="iconbtn" aria-label="設定">⚙</button><a id="help-link" class="iconbtn" href="assets/TravelBook_User_Guide.pdf" target="_blank" rel="noopener noreferrer" aria-label="操作手冊 PDF" title="操作手冊 PDF">?</a></div></header><div class="layout"><aside><div class="side-trip"><small>MY TRIP</small><strong id="side-trip-name">目前旅程</strong><span id="side-trip-dates"></span></div><nav id="side-nav" aria-label="主要功能"></nav><div class="side-foot">V1.7.0 · Unified UI<br>本機 / 私人雲端旅程</div></aside><main id="main" tabindex="-1"></main></div><nav id="bottom-nav" aria-label="手機導覽"></nav><dialog id="dialog"><form id="editor"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" data-action="close" class="iconbtn" aria-label="關閉">×</button></div><div id="fields"></div><div id="form-error" role="alert"></div><div class="dialog-foot"><button type="button" data-action="close" class="secondary">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog><dialog id="media-dialog" aria-labelledby="media-title"></dialog><input id="import-file" type="file" accept=".json,application/json" hidden><div id="toast" role="status" aria-live="polite"></div></body></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c6258"><meta name="apple-mobile-web-app-capable" content="yes"><title>TravelBook 旅伴</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon-192.png?v=100"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=100"><script>(function(){try{var m=localStorage.getItem("travelbook.appearance.v1")||"system";document.documentElement.setAttribute("data-theme",m==="dark"||(m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light")}catch(e){}})()</script><link rel="stylesheet" href="style.css"><script src="core.js" defer></script><script src="cloud-config.js" defer></script><script src="cloud.js" defer></script><script src="sync.js" defer></script><script src="cloud-ui.js" defer></script><script src="planner.js" defer></script><script src="tools.js" defer></script><script src="assistant.js" defer></script><script src="media.js" defer></script><script src="assets/coast.js" defer></script><script src="atlas.js" defer></script><script src="poster.js" defer></script><script src="app.js" defer></script></head><body><header class="top"><button class="brand" data-tab="home"><img class="logo" src="assets/icon-192.png" alt="" width="36" height="36"><span>TravelBook <small>旅伴</small></span></button><div class="topright"><button id="trip-switch" class="secondary" data-tab="library" aria-label="切換旅程"></button><button id="quick-top" class="iconbtn" data-action="quick-add" aria-label="快速新增">＋</button><span id="net" class="pill">本機模式</span><button data-tab="settings" class="iconbtn" aria-label="設定">⚙</button><a id="help-link" class="iconbtn" href="assets/TravelBook_User_Guide.pdf" target="_blank" rel="noopener noreferrer" aria-label="操作手冊 PDF" title="操作手冊 PDF">?</a></div></header><div class="layout"><aside><div class="side-trip"><small>MY TRIP</small><strong id="side-trip-name">目前旅程</strong><span id="side-trip-dates"></span></div><nav id="side-nav" aria-label="主要功能"></nav><div class="side-foot">V2.0.0 · World Travel Maps<br>本機 / 私人雲端旅程</div></aside><main id="main" tabindex="-1"></main></div><nav id="bottom-nav" aria-label="手機導覽"></nav><dialog id="dialog"><form id="editor"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" data-action="close" class="iconbtn" aria-label="關閉">×</button></div><div id="fields"></div><div id="form-error" role="alert"></div><div class="dialog-foot"><button type="button" data-action="close" class="secondary">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog><dialog id="poster-dialog" aria-labelledby="poster-title">
+  <header class="print-heading">
+    <h2 id="poster-title">插畫旅行圖</h2>
+    <button type="button" id="poster-customize" class="secondary" aria-expanded="false" aria-controls="poster-picker">換插畫</button>
+    <button type="button" id="poster-close" class="iconbtn" aria-label="關閉旅行圖">×</button>
+  </header>
+  <div class="print-choice">
+    <select id="poster-day" aria-label="選擇每日旅行圖"></select>
+    <button type="button" id="poster-all" class="secondary" aria-pressed="false">全程總覽</button>
+  </div>
+  <div class="print-choice print-themes">
+    <select id="poster-theme" aria-label="旅行圖畫風"></select>
+    <label class="print-layer"><input id="poster-streets" type="checkbox" aria-describedby="poster-hint">疊加街道</label>
+    <small class="muted" id="poster-hint">預設在本機製圖。勾選後會向 OpenFreeMap 查詢地圖範圍。</small>
+  </div>
+  <div id="poster-scroll" tabindex="0" aria-label="旅行圖預覽">
+    <section id="poster-picker" aria-label="選擇景點插畫" hidden>
+      <div class="print-picker-bar">
+        <select id="poster-stop" aria-label="選擇要更換插畫的景點"></select>
+        <button id="poster-reset" class="secondary" type="button">恢復自動</button>
+      </div>
+      <p class="mini muted">選一站，再點插畫。關閉旅行圖後恢復自動選圖。</p>
+      <div id="poster-icons" role="group" aria-label="內建插畫"></div>
+    </section>
+    <canvas id="poster-canvas" role="img" hidden></canvas>
+    <p id="poster-message" role="status"></p>
+    <small id="poster-credit" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></small>
+  </div>
+  <footer class="print-footer">
+    <div id="poster-pages" hidden>
+      <button type="button" class="secondary" id="poster-prev">上一頁</button>
+      <span id="poster-page"></span>
+      <button type="button" class="secondary" id="poster-next">下一頁</button>
+    </div>
+    <div class="print-actions">
+      <button type="button" class="secondary" id="poster-zoom" aria-pressed="false">放大預覽</button>
+      <button type="button" class="primary" id="poster-save">下載 PNG</button>
+    </div>
+    <small class="muted">分享前請確認日期、景點與住宿名稱。</small>
+  </footer>
+</dialog><dialog id="media-dialog" aria-labelledby="media-title"></dialog><input id="import-file" type="file" accept=".json,application/json" hidden><div id="toast" role="status" aria-live="polite"></div></body></html>
