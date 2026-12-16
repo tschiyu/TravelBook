@@ -89,7 +89,7 @@ async function testUI(){
     navigator:{onLine:true},AbortController,mapLibrary(){},
     TBPoster:{...P,streetLayer:async()=>null,artAssets:async()=>({sheet:true,island:true,travel:true}),draw(cv,m){renders.push(m);}}};
   vm.createContext(ctx);
-  vm.runInContext(app.slice(app.indexOf('let posterSession='),app.indexOf('const pages={ontrip:')),ctx);
+  vm.runInContext(app.slice(app.indexOf('let posterSession='),app.indexOf('const pages={templates:')),ctx);
   const tick=()=>new Promise(resolve=>setImmediate(resolve));
   ctx.showPoster();await tick();
   const {day,all,canvas,save,zoom,dialog,close,next,prev}=elements;

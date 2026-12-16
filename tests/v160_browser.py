@@ -21,6 +21,7 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500);page=ctx.new_page();page.set_default_timeout(9000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for()
         def shot(n):
             if OUT and width==390:

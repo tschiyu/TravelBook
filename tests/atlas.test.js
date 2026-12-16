@@ -8,7 +8,7 @@ const state=(title,stops)=>({trip:{title,start:date,end:date,dayLabels:{}},
   events:stops.map(([title,x='',y=''],i)=>({id:'s'+i,date,time:'',title,lat:String(y),lng:String(x)}))});
 const t=state('環島',[['臺北 101',121.565,25.033],['七星潭海灘',121.63,24.03],['高雄港',120.28,22.61]]);
 const before=JSON.stringify(t);
-assert.equal(C.VERSION,'2.1.0');
+assert.equal(C.VERSION,'3.0.0');
 assert.equal(A.themes.length,8);
 assert.equal(new Set(A.stamps.map(x=>x.id)).size,57);
 for(const item of A.stamps)assert.ok(item.i>=0&&item.i<item.grid**2&&item.name);

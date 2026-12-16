@@ -35,6 +35,7 @@ jobs:
           node tests/v160.test.js
           node tests/v170.test.js
           node tests/v210.test.js
+          node tests/v300.test.js
           node tests/atlas.test.js
           node tests/poster.test.js
           python3 scripts/check-guide.py

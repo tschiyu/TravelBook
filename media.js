@@ -3,7 +3,7 @@
 let mediaSession=null, mediaEpoch=0, mediaObserver=null, mediaURLs=[], mediaWorking=false, mediaPreviewURL='';
 const mediaTypes={cover:'首頁封面',shop:'伴手禮',expense:'記帳',event:'行程',place:'收藏景點'};
 const mediaMime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
-const mediaScope=()=>cloud.id+'|'+(TBCloud.user()?.id||'')+'|'+(cloud.locked?'locked':'open');
+const mediaScope=()=>(cloud.id||('local:'+(typeof localBook==='string'?localBook:'first')))+'|'+(TBCloud.user()?.id||'')+'|'+(cloud.locked?'locked':'open');
 function mediaItems(type,id){const own=C.mediaFor(state,type,id);const legacy=cloudActive()?(state.fileLinks||[]).filter(x=>x.type===type&&x.target===id).map(x=>({...x,id:'legacy-'+x.id,kind:x.name.startsWith('receipt-')?'receipt':'photo',src:'',legacy:true})):[];return [...own,...legacy];}
 function mediaById(id){return (state.media||[]).find(x=>x.id===id)|| (id.startsWith('legacy-')?(state.fileLinks||[]).filter(x=>'legacy-'+x.id===id).map(x=>({...x,id,src:'',legacy:true,kind:x.name.startsWith('receipt-')?'receipt':'photo'}))[0]:null);}
 function mediaWritable(){return !blocked&&!mediaWorking&&cloudWritable();}

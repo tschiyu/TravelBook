@@ -16,13 +16,108 @@ async function photonLookup(q,area='',center=null,lang='',valid=()=>true){const 
 // Bounded alias lookup; optional encyclopedia language fallback on unmatched place names.
 let wikiAliasLast=0;const wikiAliasCache=new Map();
 async function wikiAliasLookup(q,region,valid){const key=region+'|'+q,old=wikiAliasCache.get(key);if(old&&Date.now()-old.at<300000)return old.terms;if(!valid()||Date.now()-wikiAliasLast<3000)return [];wikiAliasLast=Date.now();const u=new URL('https://zh.wikipedia.org/w/api.php');for(const [k,v] of Object.entries({action:'query',generator:'search',gsrsearch:q,gsrlimit:'3',prop:'coordinates|langlinks',lllimit:'100',format:'json',formatversion:'2',origin:'*'}))u.searchParams.set(k,v);const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7000);try{const r=await fetch(u.href,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok||!valid())return [];const terms=C.wikiPlaceTerms(await r.json(),region);if(wikiAliasCache.size>=32)wikiAliasCache.delete(wikiAliasCache.keys().next().value);wikiAliasCache.set(key,{at:Date.now(),terms});return terms;}catch{return [];}finally{clearTimeout(timer);}}
-async function multilingualLookup(q,area,center,valid,automatic=false){const country=state.trip.country||'',terms=C.placeSearchTerms(q,area,country),rows=[],seen=new Set();let tries=0;const lookup=async term=>{if(!valid()||tries>=3)return;tries++;const hits=await photonLookup(term,term===q?area:C.placeSearchArea(area,term),center,'',valid);for(const h of hits){const key=Number(h.lat).toFixed(5)+'|'+Number(h.lng).toFixed(5);if(seen.has(key))continue;seen.add(key);rows.push({...h,id:'photon-'+rows.length,matchedTerm:term});if(rows.length>=10)break;}};if(!terms.length)return photonLookup(q,area,center,'',valid);for(const term of terms){if(!valid())return [];try{await lookup(term);}catch(e){if(rows.length)break;throw e;}if(rows.length>=10||rows.length&&terms.length===1)break;if(automatic&&rows.length)break;}if(!rows.length&&valid()&&(!automatic||q.trim().length>=3)&&/[\u3400-\u9fff]/.test(q)&&tries<3){const extras=await wikiAliasLookup(q,C.searchRegion(area,country),valid);for(const term of extras){if(!valid())return [];if(!terms.includes(term))await lookup(term);if(rows.length>=10||tries>=3||(automatic&&rows.length))break;}}return valid()?rows.slice(0,10):[];}
-function coordinateTools(x={},weather=false){return `<section class="geo-picker"><div class="row wrap"><b>${weather?'天氣查詢地區（選填）':'景點定位'}</b><span id="geo-status" class="mini muted">${C.coords(x)?'已定位':'尚未定位'}</span></div><label class="field">搜尋公開景點<input id="geo-query" type="search" maxlength="150" value="${attr((weather?x.country:x.title)||'')}" placeholder="景點、餐廳、商店名稱"></label><label class="field geo-area">區域（可修改或留空）<input id="geo-area" maxlength="100" value="${attr((weather?x.country:state.trip.country)||'')}"></label><div class="actions">${btn('搜尋地點','route-geocode','','primary','type="button"')}${btn('清除定位','route-clear','','secondary','type="button"')}</div><div id="geo-results" class="geo-results" aria-live="polite"></div><p class="mini muted">Photon / OpenStreetMap 公開資料；只需點選正確地點，自動帶入地址及位置。請勿搜尋私人住址。</p></section><input type="hidden" name="lat" value="${attr(x.lat||'')}"><input type="hidden" name="lng" value="${attr(x.lng||'')}">`;}
+async function multilingualLookup(q,area,center,valid,automatic=false){const country=state.trip.country||'',terms=[...new Set([...C.placeSearchTerms(q,area,country),...C.extraPlaceTerms(q)])].slice(0,3),rows=[],seen=new Set();let tries=0;const lookup=async term=>{if(!valid()||tries>=3)return;tries++;const hits=await photonLookup(term,term===q?area:C.placeSearchArea(area,term),center,'',valid);for(const h of hits){const key=Number(h.lat).toFixed(5)+'|'+Number(h.lng).toFixed(5);if(seen.has(key))continue;seen.add(key);rows.push({...h,id:'photon-'+rows.length,matchedTerm:term});if(rows.length>=10)break;}};if(!terms.length)return photonLookup(q,area,center,'',valid);for(const term of terms){if(!valid())return [];try{await lookup(term);}catch(e){if(rows.length)break;throw e;}if(rows.length>=10||rows.length&&terms.length===1)break;if(automatic&&(rows.length||tries>=2))break;}
+ const translated=C.placeSearchArea(area,q);
+ if(!rows.length&&valid()&&translated!==area&&tries<3&&terms.includes(q)){
+  const hits=await photonLookup(q,translated,center,'',valid);tries++;
+  for(const hit of hits)rows.push({...hit,matchedTerm:q+' '+translated});
+ }
+ if(!rows.length&&valid()&&(!automatic||q.trim().length>=3)&&/[\u3400-\u9fff]/.test(q)&&tries<3){const extras=await wikiAliasLookup(q,C.searchRegion(area,country),valid);for(const term of extras){if(!valid())return [];if(!terms.includes(term))await lookup(term);if(rows.length>=10||tries>=3||(automatic&&rows.length))break;}}return valid()?rows.slice(0,10):[];}
+// Queries containing URLs or coordinates never go to geocoding providers.
+function externalPlaceChoices(q,area){
+ if(C.parsePlaceInput(area))return '';
+ const targets=C.placeSearchLinks(q,area);
+ if(!targets.length)return '';
+ return `<div class="lookup-links"><span>也可開啟外部搜尋</span><div>${targets.map(([t,url])=>`<a href="${attr(url)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join('')}</div>
+ <small>回到旅伴，貼上地標完整網址或「緯度, 經度」。短網址請先開啟，再長按地標複製座標。</small></div>`;
+}
+function placeExplanation(h){
+ return `${h.source?`<em class="lookup-source">${esc(h.source)}</em>`:''}<small>${esc(h.address||(h.pin?h.lat+', '+h.lng:'地址未提供'))} · ${esc(h.category)}${h.english?'<br>'+esc(h.english):''}${h.matchedTerm&&h.matchedTerm!==h.title?' · '+esc(h.matchedTerm):''}</small>`;
+}
+async function placesForQuery(q,area,center,valid,automatic){
+ if(C.parsePlaceInput(area))return {rows:[],links:'',info:'網址與座標請貼在第一欄，區域可留空。'};
+ const paste=C.parsePlaceInput(q);
+ if(paste){
+  const canKeep=!paste.hit&&C.safeMap(q)&&q.length<=2000;
+  const links=canKeep?`<div class="lookup-links">${btn(editing?'保留地圖連結':'以連結新增行程',editing?'route-keep-link':'addpick-keep-link','','secondary','type="button"')}<small>可先保留分享網址。補上地標位置後，才會在每日地圖連線及估算交通。</small></div>`:'';
+  return {rows:paste.hit?[{...paste.hit,id:'pasted-0'}]:[],info:paste.warning||'',links};
+ }
+ const local=C.savedPlaces(state,q,area);
+ const links=externalPlaceChoices(q,area);
+ const merged=[],seen=new Set();
+ const collect=items=>{
+  for(const hit of items){
+   const k=Number(hit.lat).toFixed(5)+'|'+Number(hit.lng).toFixed(5);
+   if(seen.has(k))continue;
+   seen.add(k);merged.push({...hit,id:'choice-'+merged.length});
+   if(merged.length>=12)break;
+  }
+ };
+ collect(local.slice(0,6));
+ let info='';
+ if(!navigator.onLine)info='目前離線，可貼上座標或選取已知地點。';
+ else if(!local.length||!automatic&&!local[0].reference){
+  try{collect(await multilingualLookup(q,area,center,valid,automatic));}
+  catch(e){info='網路搜尋暫時無法使用，可改用下方地圖或貼上座標。';}
+ }else if(!local[0].reference)info='已找到本旅程的位置。按「搜尋地點」可再查網路。';
+ if(!merged.length&&!info)info='查無相符地點。請改貼訂房地址，或試試下方地圖。';
+ return {rows:merged,info,links};
+}
+function coordinateTools(x={},weather=false){
+ const initial=x.title||x.name||x.address||'';
+ return `<section class="geo-picker"><div class="row wrap"><b>${weather?'天氣查詢地區（選填）':'地點搜尋與定位'}</b><span id="geo-status" class="mini muted">${C.coords(x)?'已定位':'尚未定位'}</span></div>
+ <label class="field">名稱、地址、地圖網址或座標<input id="geo-query" type="search" maxlength="4096" value="${attr((weather?x.country:initial)||'')}" placeholder="貼上店名、門牌或緯度, 經度"></label>
+ <label class="field geo-area">區域（可修改或留空）<input id="geo-area" maxlength="100" value="${attr((weather?x.country:state.trip.country)||'')}"></label>
+ <div class="actions">${btn('搜尋地點','route-geocode','','primary','type="button"')}${btn('用名稱查','route-by-name','','secondary','type="button"')}${btn('用地址查','route-by-address','','secondary','type="button"')}${btn('清除定位','route-clear','','secondary','type="button"')}</div>
+ <div id="geo-results" class="geo-results" aria-live="polite"></div><p class="mini muted">貼上地標即可解析座標。公開名稱與地址會送至 Photon / OpenStreetMap 搜尋，請勿貼上私人住址或訂單。</p></section><input type="hidden" name="lat" value="${attr(x.lat||'')}"><input type="hidden" name="lng" value="${attr(x.lng||'')}">`;
+}
 let editorGeoHits=[],editorGeoSeq=0,editorGeoTimer;
-async function editorGeoSearch(automatic=false){const marker=editing,form=$('#editor'),out=$('#geo-results'),q=($('#geo-query')?.value||'').trim(),area=($('#geo-area')?.value||'').trim(),scope=mapConsentScope(),seq=++editorGeoSeq;if(!marker||!out||!cloudWritable())return;if(!q&&!area){out.textContent='請輸入景點名稱';return;}if(!navigator.onLine){out.textContent='目前無網路，可先儲存名稱，稍後定位。';return;}const valid=()=>editing===marker&&scope===mapConsentScope()&&seq===editorGeoSeq&&cloudWritable()&&($('#geo-query')?.value||'').trim()===q&&($('#geo-area')?.value||'').trim()===area;out.textContent='搜尋中…';editorGeoHits=[];try{const hits=await multilingualLookup(q,area,null,valid,automatic);if(!valid())return;editorGeoHits=hits;out.innerHTML=hits.length?hits.map(h=>`<button type="button" class="geo-hit" data-action="route-select" data-id="${attr(h.id)}"><b>${esc(h.title)}</b><small>${esc(h.address||h.category)} · ${esc(h.category)}${h.matchedTerm&&h.matchedTerm!==q?' · 搜尋：'+esc(h.matchedTerm):''}</small></button>`).join(''):'找不到地點，試試當地語言或調整區域。';}catch(e){if(valid())out.textContent=e.message||'搜尋失敗，稍後重試。';}}
-function editorGeoSelect(id){const h=editorGeoHits.find(x=>x.id===id),f=$('#editor');if(!h||!editing||!cloudWritable())return;const oldLat=f.querySelector('[name=lat]')?.value,oldLng=f.querySelector('[name=lng]')?.value;if(oldLat!==h.lat||oldLng!==h.lng){const oldMap=f.querySelector('[name=map]');if(oldMap)oldMap.value='';}for(const [k,v] of Object.entries({lat:h.lat,lng:h.lng,address:h.address})){const el=f.querySelector('[name='+k+']');if(el)el.value=v;}const title=f.querySelector('[name=title]');if(title&&['event','place'].includes(editing.type)&&(!editing.id||!title.value.trim()))title.value=h.title;const category=f.querySelector('[name=category]');if(category&&['其他','景點'].includes(category.value))category.value=h.category;$('#geo-status').textContent='已定位：'+h.title;$('#geo-results').textContent='已帶入位置，儲存即可。若更換地點，請核對手填交通資料。';editorGeoHits=[];editorGeoSeq++;}
+async function editorGeoSearch(automatic=false){
+ clearTimeout(editorGeoTimer);
+ const marker=editing,out=$('#geo-results'),q=($('#geo-query')?.value||'').trim(),area=($('#geo-area')?.value||'').trim(),scope=mapConsentScope(),seq=++editorGeoSeq;
+ if(!marker||!out||!cloudWritable())return;
+ editorGeoHits=[];
+ if(!q){out.textContent='請輸入名稱、地址或座標。';return;}
+ const valid=()=>editing===marker&&scope===mapConsentScope()&&seq===editorGeoSeq&&cloudWritable()&&($('#geo-query')?.value||'').trim()===q&&($('#geo-area')?.value||'').trim()===area;
+ out.innerHTML='<p>搜尋中…</p>'+externalPlaceChoices(q,area);
+ const {rows,info,links}=await placesForQuery(q,area,null,valid,automatic);
+ if(!valid())return;
+ editorGeoHits=rows;
+ out.innerHTML=`${rows.length>3?links:""}${info?'<p>'+esc(info)+'</p>':''}${rows.map(h=>`<button type="button" class="geo-hit" data-action="route-select" data-id="${attr(h.id)}"><b>${esc(h.title)}</b>${placeExplanation(h)}</button>`).join('')}${rows.length>3?'':links}`;
+}
+function editorGeoSelect(id){
+ const h=editorGeoHits.find(x=>x.id===id),f=$('#editor');
+ if(!h||!editing||!cloudWritable())return;
+ const field=k=>f.querySelector('[name='+k+']');
+ if(field('lat')?.value!==h.lat||field('lng')?.value!==h.lng){
+  if(field('map'))field('map').value='';
+ }
+ for(const [k,v] of Object.entries({lat:h.lat,lng:h.lng,address:h.address})){
+  if(field(k)&&v)field(k).value=v;
+ }
+ const title=field('title')||field('name');
+ if(title&&(!title.value.trim()||(!editing.id&&!h.pin&&['event','place'].includes(editing.type)&&title.value.trim()===($('#geo-query')?.value||''))))title.value=h.title;
+ const category=field('category');
+ if(!h.pin&&category&&['其他','景點'].includes(category.value))category.value=h.category;
+ $('#geo-status').textContent='已定位 · '+h.title;
+ $('#geo-results').textContent='已帶入位置，請核對名稱、地址及交通時間後儲存。';
+ editorGeoHits=[];editorGeoSeq++;
+}
+
 async function routeJSON(url){if(routeBusy||Date.now()-routeLast<1200)throw Error('請勿連續查詢，稍後再試');routeBusy=true;routeLast=Date.now();const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);try{const res=await fetch(url,{signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'strict-origin-when-cross-origin'});if(!res.ok)throw Error('服務暫時無法取得（'+res.status+'）');return await res.json();}finally{clearTimeout(timer);routeBusy=false;}}
-async function routeAction(a,id){if(blocked||cloud.locked||cloud.busy||!cloudWritable())return;try{if(a==='route-geocode'){await editorGeoSearch();return;}if(a==='route-select'){editorGeoSelect(id);return;}if(a==='route-clear'){const f=$('#editor');if(!editing)return;for(const k of ['lat','lng']){const el=f.querySelector('[name='+k+']');if(el)el.value='';}$('#geo-status').textContent='尚未定位';editorGeoHits=[];editorGeoSeq++;$('#geo-results').textContent='已清除定位，儲存後生效。';return;}
+async function routeAction(a,id){if(blocked||cloud.locked||cloud.busy||!cloudWritable())return;try{if(a==='route-keep-link'){
+ const link=C.safeMap(($('#geo-query')?.value||'').trim()),f=$('#editor');
+ if(!editing||!link||link.length>2000||!f.querySelector('[name=map]'))return;
+ if(f.querySelector('[name=lat]')?.value&&!confirm('保留新連結會清除舊的定位，繼續嗎？'))return;
+ f.querySelector('[name=map]').value=link;
+ for(const k of ['lat','lng'])f.querySelector('[name='+k+']').value='';
+ $('#geo-status').textContent='已帶入連結 · 尚未定位';$('#geo-results').textContent='請填寫名稱並儲存。';return;
+}if(a==='route-by-name'||a==='route-by-address'){
+ const f=$('#editor'),byName=a==='route-by-name';
+ const q=(byName?(f.querySelector('[name=title]')||f.querySelector('[name=name]')):f.querySelector('[name=address]'))?.value?.trim();
+ if(!q){$('#geo-results').textContent=byName?'請先填寫名稱。':'請先在地址欄填入地點的公開門牌。';return;}
+ $('#geo-query').value=q;await editorGeoSearch();return;
+}if(a==='route-geocode'){await editorGeoSearch();return;}if(a==='route-select'){editorGeoSelect(id);return;}if(a==='route-clear'){clearTimeout(editorGeoTimer);const f=$('#editor');if(!editing)return;for(const k of ['lat','lng']){const el=f.querySelector('[name='+k+']');if(el)el.value='';}$('#geo-status').textContent='尚未定位';editorGeoHits=[];editorGeoSeq++;$('#geo-results').textContent='已清除定位，儲存後生效。';return;}
 if(a==='route-fetch'){const date=C.days(state)[day],leg=C.roadPlan(state.events.filter(e=>e.date===date)).legs.find(l=>l.to.id===id);if(!leg||!['drive','walk'].includes(leg.mode)||!C.coords(leg.from)||!C.coords(leg.to))return;const scope=cloud.id,baseState=state,account=TBCloud.user()?.id||'',original=C.roadFingerprint(leg.from,leg.to,leg.mode);if(!confirm('將兩站座標送至 FOSSGIS / OSRM 道路服務（服務可能保留查詢紀錄）？只適合公開景點，非即時交通。'))return;const base='https://routing.openstreetmap.de/routed-'+(leg.mode==='walk'?'foot':'car')+'/route/v1/driving/';const path=[leg.from,leg.to].map(x=>Number(x.lng)+','+Number(x.lat)).join(';');const data=await routeJSON(base+path+'?overview=simplified&geometries=geojson&steps=false');const result=C.decodeRoad(data,leg.from,leg.to,leg.mode);if(scope!==cloud.id||account!==(TBCloud.user()?.id||'')||(!scope&&state!==baseState)||!cloudWritable()||C.days(state)[day]!==date)throw Error('旅程或日期已切換，未儲存');const now=C.roadPlan(state.events.filter(e=>e.date===date)).legs.find(l=>l.to.id===id);if(!now||C.roadFingerprint(now.from,now.to,now.mode)!==original)throw Error('路線已變更，請重新查詢');if(await mutate(n=>{n.events.find(e=>e.id===id).roadResult=result}))notify('已儲存道路預估；手填數值仍優先');}
 }catch(e){notify(e.message||'路線服務無法取得');}}
 
@@ -46,9 +141,9 @@ function mapMount(){const p=mapPayload,el=$('#live-map'),status=$('#live-map-sta
 function renderLivePins(){if(!liveMapReady||!liveMap||!liveLib||!liveMapMount)return;for(const marker of liveMarkers)marker.remove();liveMarkers=[];const p=liveMapMount;for(const x of p.rows){if(x.id==='picker-center')continue;const b=document.createElement('button');b.type='button';b.className='tb-map-pin';b.textContent=String(p.all.filter(y=>y.id!=='picker-center').findIndex(y=>y.id===x.id)+1);b.setAttribute('aria-label',x.title);b.title=x.title;b.dataset.action=p.picker?'addpick-focus':'map-select';b.dataset.id=x.id;liveMarkers.push(new liveLib.Marker({element:b}).setLngLat([Number(x.lng),Number(x.lat)]).addTo(liveMap));}}
 function refreshPickerPins(hits,fit=false){if(!liveMap||!liveMapMount?.picker)return;liveMapMount.rows=hits.filter(C.coords);liveMapMount.all=hits;renderLivePins();if(fit&&hits.length){if(liveMapReady)fitLiveMap(liveMap,liveMapMount);else liveMapMount.fitOnLoad=true;}}
 function dailyActualMap(rows){const positioned=rows.filter(C.coords).length,online=mapOnline();return `<section class="card daily-map"><div class="row wrap"><h2>每日地圖</h2><div class="actions map-art-actions">${btn(online?'關閉地圖':'載入實際地圖','map-tiles')}${btn('產生旅行圖','travel-print','','primary','aria-haspopup="dialog"')}</div></div>${!online?'<p class="mini muted">'+(navigator.onLine?'開啟線上地圖查看景點標記。':'目前無網路，地圖暫不可用。')+'</p>':actualMapCanvas(rows,true)}${positioned<rows.length?`<p class="mini muted">${rows.length-positioned} 站尚未定位，不會跨越未定位站點連線。</p>`:''}${positioned>1?'<div class="map-legend mini"><span><i class="map-road-key"></i> 已查詢道路</span><span><i class="map-order-key"></i> 行程順序（非道路）</span></div>':''}${mapSelected&&rows.some(e=>e.id===mapSelected)?`<div class="map-selected">${esc(rows.find(e=>e.id===mapSelected).title)} ${mapButtons(rows.find(e=>e.id===mapSelected))}</div>`:''}</section>`;}
-function mapConsentScope(){return JSON.stringify([cloud.id,TBCloud.user()?.id||'',state.trip.title]);}
+function mapConsentScope(){return JSON.stringify([cloud.id||(typeof localBook==='string'?localBook:''),TBCloud.user()?.id||'',state.trip.title]);}
 function mapOnline(){return navigator.onLine&&mapTileKey===mapConsentScope();}
-function mapStudioPage(){const scope=JSON.stringify([cloud.id,TBCloud.user()?.id||'',state.trip.title]);if(mapContext!==scope){mapContext=scope;mapSearch='';mapSelected='';}const dates=C.days(state),date=dates[day],rows=state.events.filter(e=>e.date===date&&e.status!=='取消'),q=mapSearch.trim().toLowerCase(),search=[...state.events.map(x=>({x,type:'event'})),...(state.places||[]).map(x=>({x,type:'place'}))].filter(({x})=>q&&[x.title,x.korean,x.address].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,30),online=mapOnline(),selected=rows.find(e=>e.id===mapSelected);const rec=C.recommendPlaces(state,date);
+function mapStudioPage(){const scope=mapConsentScope();if(mapContext!==scope){mapContext=scope;mapSearch='';mapSelected='';}const dates=C.days(state),date=dates[day],rows=state.events.filter(e=>e.date===date&&e.status!=='取消'),q=mapSearch.trim().toLowerCase(),search=[...state.events.map(x=>({x,type:'event'})),...(state.places||[]).map(x=>({x,type:'place'}))].filter(({x})=>q&&[x.title,x.korean,x.address].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,30),online=mapOnline(),selected=rows.find(e=>e.id===mapSelected);const rec=C.recommendPlaces(state,date);
 return page('地圖規劃','依日期查看站點、查找景點、比較路線',(cloudWritable()?btn('＋ 搜尋地點','map-discover','','primary'):go('每日行程','itinerary')))+`<div class="date-tabs">${dates.map((d,i)=>`<button data-action="map-day" data-id="${i}" class="${i===day?'active':''}">DAY ${i+1}<br>${esc(d.slice(5))}</button>`).join('')}</div><div class="stack"><section class="card"><div class="row"><h2>DAY ${day+1} 地圖</h2>${tag(rows.filter(C.coords).length+' / '+rows.length+' 站定位')}</div>${cloudWritable()?`<div class="actions">${btn(autoRoadBusy?'道路查詢中…':smartRoadEnabled()?'重新查詢待補道路':'啟用自動道路','road-day','','secondary',autoRoadBusy?'disabled':'')}${smartRoadEnabled()?btn('停用自動','road-disable','','secondary',autoRoadBusy?'disabled':''):''}</div>`:''}<p class="mini muted">預設自動道路會將相鄰座標送至公開 OSRM 服務；私人住址請停用。</p>${dailyActualMap(rows)}${dailyFlow(rows)}${selected?`<div class="notice"><b>${esc(selected.title)}</b><p>${esc(selected.address||selected.korean||'地址待補')}</p><div class="actions">${mapButtons(selected)}${cloudWritable()?btn('編輯','edit-event',selected.id):''}</div></div>`:''}<div class="stack">${rows.map((e,i)=>`<div class="row wrap"><div><b>${i+1}. ${esc(e.title)}</b><p class="mini muted">${esc(e.time||'待定')} · ${C.coords(e)?'已定位':'待定位'}</p></div><div class="actions">${btn('查看','map-select',e.id)}${cloudWritable()?btn(C.coords(e)?'編輯':'搜尋定位','plan-locate',e.id):''}</div></div>`).join('')}</div></section><section class="card"><h2>搜尋旅程內景點</h2><label class="field">景點名稱、當地名稱或地址<input id="map-query" type="search" value="${attr(mapSearch)}" placeholder="搜尋自己的行程／收藏"></label><div class="actions">${btn('搜尋','map-search','','primary')}${btn('Google Maps 搜尋','map-external','google')}${btn('NAVER 搜尋','map-external','naver')}</div><p class="mini muted">新增景點可使用 Photon 搜尋，自動帶入地點。外部地圖搜尋仍可輔助核對。</p>${search.map(({x,type})=>`<div class="row wrap"><div><b>${esc(x.title)}</b><p class="mini muted">${type==='event'?esc(x.date):'收藏'} · ${C.coords(x)?'已定位':'待定位'}</p></div><div class="actions">${type==='event'?btn('查看','map-goto',x.id):cloudWritable()?btn('排入本日','place-add-day',x.id):''}${cloudWritable()?btn('編輯',type==='event'?'edit-event':'edit-place',x.id):''}</div></div>`).join('')||'<p class="mini muted">'+(q?'沒有符合的旅程資料':'輸入名稱即可搜尋既有資料。')+'</p>'}</section><section class="card"><h2>本日候選景點建議</h2><p class="mini muted">依全團收藏票數排序。未安排到任何日期的收藏才列出。</p>${rec.map(({p,distance})=>`<div class="row wrap"><div><b>${esc(p.title)}</b><p class="mini muted">${p.votes.length} 票</p></div>${cloudWritable()?btn('排入本日','place-add-day',p.id):''}</div>`).join('')||empty('沒有尚未安排的收藏景點')}${go('管理收藏','places')}</section></div>`;}
 async function mapStudioAction(a,id){if(blocked||cloud.locked||cloud.busy)return;if(a==='map-zoom'){if(liveMap)liveMap.setZoom(liveMap.getZoom()+Number(id));return}if(a==='map-fit'){if(liveMap&&liveMapMount)fitLiveMap(liveMap,liveMapMount);return}if(a==='map-pan'){const v={left:[-110,0],right:[110,0],up:[0,-80],down:[0,80]}[id];if(v&&liveMap)liveMap.panBy(v);return}if(a==='map-discover'){if(cloudWritable()){setTab('itinerary');openAddPicker('region')}return}if(a==='map-day'){day=Math.max(0,Math.min(C.days(state).length-1,Number(id)||0));mapSelected='';render();return;}if(a==='map-tiles'){if(mapTileKey===mapConsentScope())mapTileKey='';else if(confirm('載入 OpenFreeMap 線上底圖？地圖服務可推知查看區域，不會送出姓名或帳務。請避免顯示私人位置。'))mapTileKey=mapConsentScope();render();return;}if(a==='map-select'){mapSelected=id;render();return;}if(a==='map-goto'){const e=state.events.find(x=>x.id===id);if(e){day=C.days(state).indexOf(e.date);mapSelected=id;render();}return;}if(a==='map-search'){mapSearch=($('#map-query')?.value||'').slice(0,200);render();return;}if(a==='map-external'){const q=($('#map-query')?.value||'').trim();if(!q){notify('請先輸入公開景點名稱');return;}const dest=q+' '+(state.trip.country||'');if(confirm('將搜尋文字送至 '+(id==='google'?'Google Maps':'NAVER Map')+'？'))window.open(id==='google'?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(dest):'https://map.naver.com/p/search/'+encodeURIComponent(dest),'_blank','noopener,noreferrer');}}
 
@@ -73,7 +168,7 @@ async function locationAction(a,id,b){if(blocked||cloud.locked||cloud.busy)retur
 
 // Auto-routing defaults on; explicit device-local opt-out persists. Active day only, serialized, no blind retries.
 let smartRoadTimer=null;const smartRoadFailures=new Map(),smartRoadCounts=new Map();
-function smartRoadKey(){return JSON.stringify([cloud.id||'local',TBCloud.user()?.id||'',state.trip.title,state.trip.start,state.trip.end]);}
+function smartRoadKey(){return JSON.stringify([cloud.id||(typeof localBook==='string'&&localBook!=='first'?'local:'+localBook:'local'),TBCloud.user()?.id||'',state.trip.title,state.trip.start,state.trip.end]);}
 function smartRoadEnabled(){try{return localStorage.getItem('travelbook.auto-road.v1:'+smartRoadKey())!=='no';}catch{return false;}}
 function smartRoadSet(on){try{localStorage.setItem('travelbook.auto-road.v1:'+smartRoadKey(),on?'yes':'no');}catch{} }
 function scheduleSmartRoad(){clearTimeout(smartRoadTimer);if(!['itinerary','mapstudio'].includes(tab)||!smartRoadEnabled()||autoRoadBusy||routeBusy||blocked||!cloudWritable()||!navigator.onLine||editing||planAdding||document.hidden||document.querySelector?.('dialog[open]'))return;const key=smartRoadKey();if(Date.now()-(smartRoadFailures.get(key)||0)<300000||(smartRoadCounts.get(key+'|'+C.days(state)[day])||0)>=24)return;if(!C.pendingRoadLegs(state.events.filter(e=>e.date===C.days(state)[day])).length)return;smartRoadTimer=setTimeout(()=>{if(!document.hidden&&!editing&&!planAdding&&!document.querySelector?.('dialog[open]')&&['itinerary','mapstudio'].includes(tab)&&smartRoadEnabled())calculateDayRoad(true);},1600);}

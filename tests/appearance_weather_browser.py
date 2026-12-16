@@ -19,6 +19,7 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500,color_scheme='light',accept_downloads=True);page=ctx.new_page();page.set_default_timeout(10000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();page.evaluate("setTab('settings')")
         page.locator('#appearance-mode').select_option('dark');assert page.evaluate("document.documentElement.dataset.theme==='dark'&&localStorage.getItem(THEME_KEY)==='dark'")
         assert page.evaluate("getComputedStyle(document.querySelector('.settings-trip')).backgroundColor==='rgb(28, 41, 50)'")

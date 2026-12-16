@@ -20,6 +20,7 @@ with sync_playwright() as p:
         page=context.new_page();page.set_default_timeout(8000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();assert page.evaluate('state.events.length')==30
         page.evaluate("setTab('itinerary');planView='list';render();openAddPicker('region')")
         page.locator('#add-keyword').fill('東門市場');page.locator('.photon-result').first.wait_for();assert page.locator('.photon-result').count()==2

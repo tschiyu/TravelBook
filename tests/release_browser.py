@@ -27,6 +27,7 @@ with sync_playwright() as p:
         page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();assert '105,840' in page.locator('main').inner_text();assert page.evaluate('state.events.length')==30;page.evaluate('commit(C.seed())');page.route('https://tile.openstreetmap.org/**',lambda route:route.fulfill(status=200,content_type='image/png',body=buf.getvalue()))
         page.locator('#trip-switch').click();page.get_by_role('heading',name='我的旅程',exact=True).wait_for()
         page.locator('[data-action=trip-template][data-id=japan]').click();assert page.locator('#editor [name=currency]').input_value()=='JPY'

@@ -27,6 +27,7 @@ with sync_playwright() as p:
         page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();assert page.evaluate('state.events.length')==30
         assert 'DEMO' in page.locator('.hero').inner_text()
         if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V1.5.1_mobile.png'),full_page=True)

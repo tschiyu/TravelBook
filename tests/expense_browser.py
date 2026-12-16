@@ -22,6 +22,7 @@ with sync_playwright() as p:
         page=context.new_page();page.set_default_timeout(6000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();page.evaluate("setTab('expenses');editor('expense')")
         page.wait_for_function("document.querySelector('[name=rate]').value==='0.023'")
         assert '最新參考值' in page.locator('#fx-status').inner_text()

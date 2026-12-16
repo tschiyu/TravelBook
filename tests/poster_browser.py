@@ -41,6 +41,7 @@ def main():
                     errors = []
                     page.on('pageerror', lambda exc: errors.append(str(exc)))
                     page.goto(url,wait_until='domcontentloaded')
+                    page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
                     page.locator('.hero').wait_for()
                     page.evaluate("smartRoadSet(false); setTab('itinerary'); day=3; planView='map'; render()")
                     page.locator('button[data-action="travel-print"]:visible').first.click()

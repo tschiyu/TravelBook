@@ -1,5 +1,5 @@
 (function(root){'use strict';
-const VERSION='2.1.0', DB_API_VERSION=1, DATA_SCHEMA_VERSION=2, KEY='travelbook.jeju2027.v1', DAYS=['2027-04-28','2027-04-29','2027-04-30','2027-05-01','2027-05-02'], AREAS=['濟州市・機場周邊','濟州西部（暫定）','濟州東部（暫定）','西歸浦及南部（暫定）','濟州市・返程'], CATEGORIES=['機票','住宿','租車','餐飲','門票','購物','交通','其他'];
+const VERSION='3.0.0', DB_API_VERSION=1, DATA_SCHEMA_VERSION=2, KEY='travelbook.jeju2027.v1', DAYS=['2027-04-28','2027-04-29','2027-04-30','2027-05-01','2027-05-02'], AREAS=['濟州市・機場周邊','濟州西部（暫定）','濟州東部（暫定）','西歸浦及南部（暫定）','濟州市・返程'], CATEGORIES=['機票','住宿','租車','餐飲','門票','購物','交通','其他'];
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);const clone=x=>JSON.parse(JSON.stringify(x));
 function seed(){const members=Array.from({length:8},(_,i)=>({id:'m'+(i+1),name:i===7?'小朋友':`成人 ${i+1}`,adult:i!==7,family:''}));const rows=[
 [0,'07:00','台中國際機場出發','','航班 IT632','已排定'],[0,'10:00','抵達濟州國際機場','제주국제공항','入境、領取行李','已排定'],[0,'','租車取車','','九人座及行李空間待確認'],[0,'','梨湖紅白馬燈塔','이호테우해수욕장','海岸拍照；實際停車位置待確認'],[0,'','道頭洞彩虹海岸道路','도두동 무지개해안도로','海岸拍照'],[0,'','住宿 Check-in','','Summer’s home（待確認）'],[1,'','涯月海岸','애월해안도로','散步、咖啡廳'],[1,'','挾才海水浴場','협재해수욕장','親子景點'],[1,'','午餐及購物','','共同規劃'],[2,'','城山日出峰','성산일출봉','自然景點'],[2,'','涉地可支','섭지코지','海岸景點'],[2,'','美食及伴手禮','','共同規劃'],[3,'','自然景點','','共同規劃'],[3,'','親子景點','','共同規劃'],[3,'','市場購物','','伴手禮候選'],[4,'','HARIBO 相關景點','하리보 제주','確切地點及營業資訊待確認'],[4,'','最後採買','','伴手禮'],[4,'','租車還車','','預留機場報到時間'],[4,'20:15','濟州國際機場出發','제주국제공항','航班 IT633','已排定'],[4,'21:30','抵達台中','','旅程結束','已排定']];
@@ -54,8 +54,60 @@ function memberUsed(s,id){return (s.luggage||[]).some(x=>x.owner===id)||(s.packi
 function activeMembers(s){return s.members.filter(m=>!m.inactive);}
 function syncLegacy(s){s.hotel=s.hotels[0]?{...s.hotels[0]}:blankHotel();s.car=s.cars[0]?{...s.cars[0]}:blankCar();return s;}
 
-function load(store){let raw;try{raw=store.getItem(KEY);return {data:raw?upgrade(JSON.parse(raw)):demoSeed(),error:'',raw}}catch(e){return {data:demoSeed(),error:'無法讀取本機資料，原資料尚未覆蓋。請匯出原始備份或匯入正確備份後再編輯。',raw}}}
-function save(store,s){validate(s);store.setItem(KEY,JSON.stringify(s));}
+// Each trip owns its document. The legacy key remains an ordinary first trip.
+// No separate catalogue can lose a document when localStorage runs out of space.
+const BOOK_PREFIX='travelbook.localTrip.v3.';
+const LAST_LOCAL='travelbook.lastLocal.v3';
+const localBookKey=id=>id==='first'?KEY:BOOK_PREFIX+id;
+const bookIdOK=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/i.test(id);
+function blankState(){
+ const today=new Date().toISOString().slice(0,10);
+ return newTrip({title:'尚未開啟旅程',start:today,end:today},1,0);
+}
+function localIds(store){
+ const ids=[];
+ try{
+  if(store.getItem(KEY)!==null)ids.push('first');
+  for(let i=0;i<store.length;i++){
+   const key=store.key(i);
+   if(key?.startsWith(BOOK_PREFIX)){
+    const id=key.slice(BOOK_PREFIX.length);
+    if(bookIdOK(id)&&id!=='first')ids.push(id);
+   }
+  }
+ }catch{}
+ return ids;
+}
+function localRecent(store){
+ try{
+  const id=store.getItem(LAST_LOCAL);
+  if(bookIdOK(id)&&store.getItem(localBookKey(id))!==null)return id;
+ }catch{}
+ return localIds(store)[0]||'first';
+}
+function localCatalogue(store){
+ return localIds(store).map(id=>{
+  try{
+   const {trip,updated}=JSON.parse(store.getItem(localBookKey(id)));
+   if(!trip||typeof trip.title!=='string')throw Error('format');
+   return {id,title:trip.title,start:trip.start||'',end:trip.end||'',updated,archived:!!trip.archived};
+  }catch{return {id,title:'本機資料需要修復',error:true}}
+ }).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
+}
+function load(store,id='first'){
+ let raw;
+ try{
+  if(!bookIdOK(id))throw Error('id');
+  raw=store.getItem(localBookKey(id));
+  return {data:raw===null?blankState():upgrade(JSON.parse(raw)),error:'',raw};
+ }catch{return {data:blankState(),error:'無法讀取本機資料，原資料尚未覆蓋。請匯出原始備份或匯入正確備份後再編輯。',raw}}
+}
+function save(store,s,id='first'){
+ if(!bookIdOK(id))throw Error('旅程識別碼無效');
+ validate(s);store.setItem(localBookKey(id),JSON.stringify(s));
+}
+
+
 function twd(e){return Math.round(e.amount*(e.currency==='TWD'?1:e.rate));}
 // Optional V0.3 fields preserve schema-1 backups and cloud documents.
 const METHODS=['equal','weight','amount'];
@@ -131,6 +183,95 @@ function deletePlannerStop(s,id){const e=s.events.find(x=>x.id===id);if(!e)retur
 function pickerCandidates(payload){const pages=Object.values(payload?.query?.pages||{});return pages.flatMap(p=>{const c=Array.isArray(p?.coordinates)?p.coordinates.find(c=>c&&c.primary!==undefined)||p.coordinates[0]:null;if(!Number.isSafeInteger(p?.pageid)||p.pageid<=0||typeof p.title!=='string'||!p.title.trim()||!c||typeof c.lat!=='number'||typeof c.lon!=='number'||!coords({lat:String(c.lat),lng:String(c.lon)}))return [];return [{id:'wiki-'+p.pageid,title:p.title.slice(0,200),lat:String(c.lat),lng:String(c.lon),travelMode:'other',status:'候選'}]}).slice(0,15);}
 function pendingRoadLegs(rows){return roadPlan(rows).legs.filter(l=>!l.road&&['drive','walk'].includes(l.mode)&&l.direct!==null&&(l.distanceSource!=='manual'||l.timeSource!=='manual'));}
 // Photon API results are untrusted: accept only finite Point coordinates and bounded text.
+// Offline public address reference. Name comes from the supplied booking card.
+// The reference is the building address. It does not establish a business entrance.
+const JEJU_ADDRESS={title:"Summer's House",address:'제주특별자치도 제주시 신성마을길 14-14',english:'14-14, Sinseongmaeul-gil, Jeju-si, Jeju-do',category:'住宿',lat:'33.4948988',lng:'126.4893983',source:'濟州市門牌 · 請核對入口',reference:'https://findby.co.kr/details/63116-501104848139-st-652b20a98c641f9e38947e06'};
+const simplePlace=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/['’‘ʼ]/g,'').replace(/[^\p{L}\p{N}]/gu,'');
+function addressHint(q,area=''){
+ const name=simplePlace(q),a=String(area||'').trim();
+ const street=/(?:14[-‐‑–－]14[,\s，]*sinseongmaeul[-\s]*gil|신성마을길\s*14[-‐‑–－]14)(?![0-9a-z-])/i;
+ const listed=/^(?:jejusi|jeju|濟州市?|濟州島|제주시?)?summers?house(?:jejusi|jeju|濟州市?|濟州島|제주시?)?$/.test(name);
+ if(street.test(String(q).normalize('NFKC'))||listed&&(!a||/濟州|济州|제주|jeju|^韓國$|^南韓$|^韩国$|^(?:south )?korea$|^대한민국$|^한국$|^kr$/i.test(a)))return {...JEJU_ADDRESS};
+ return null;
+}
+// Direct pin formats only. Map centres, short URLs and opaque IDs are not place coordinates.
+function parsePlaceInput(value){
+ const s=String(value||'').normalize('NFKC').trim().replaceAll('−','-');
+ function point(a,b,name=''){
+  const decimal=/^[+-]?\d{1,3}(?:\.\d+)?$/;
+  if(!decimal.test(a)||!decimal.test(b)||!coords({lat:a,lng:b}))return null;
+  const lat=String(Number(a)),lng=String(Number(b));
+  return {lat,lng,address:'',title:name.trim().slice(0,160)||lat+', '+lng,category:'景點',source:'貼上的座標 · 請核對位置',pin:true};
+ }
+ function pair(t){
+  const r=String(t||'').trim().match(/^([+-]?\d{1,3}(?:\.\d+)?)\s*[,、]\s*([+-]?\d{1,3}(?:\.\d+)?)(?:\s*\(([^()]+)\))?$/)||
+   String(t||'').trim().match(/^([+-]?\d{1,3}\.\d+)\s+([+-]?\d{1,3}\.\d+)$/);
+  return r?point(r[1],r[2],r[3]):null;
+ }
+ const direct=pair(s);
+ if(direct)return {hit:direct};
+ const link=s.match(/https?:\/\/[^\s<>"「」]+/i)?.[0];
+ if(!link)return /(?:\w+:\/\/|^(?:geo:|www\.|[+-]?\d+(?:\.\d+)?\s*[,、 ]\s*[+-]?\d+(?:\.\d+)?$))/i.test(s)?{warning:'請確認座標順序與範圍，格式為「緯度, 經度」。'}:null;
+ const unknown={warning:'這個連結沒有可辨識的地標座標。請先開啟地圖，長按正確位置，再複製「緯度, 經度」或貼上門牌。'};
+ try{
+  const u=new URL(link),h=u.hostname,p=u.searchParams;
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return unknown;
+  let hit=null;
+  if(/^(?:(?:www|maps)\.)?google\.(?:com|com\.tw|co\.jp|co\.kr|com\.hk|co\.uk|de|fr|ca|es|it|com\.au)$/.test(h)&&(u.pathname.startsWith('/maps')||h.startsWith('maps.'))){
+   const path=decodeURIComponent(u.pathname);
+   const pins=[...path.matchAll(/!3d([+-]?\d+(?:\.\d+)?)!4d([+-]?\d+(?:\.\d+)?)(?=[!/?]|$)/g)];
+   if(pins.length===1)hit=point(pins[0][1],pins[0][2]);
+   if(!pins.length)hit=pair(p.get('query'))||pair(p.get('q'))||pair(p.get('destination'))||pair(path.match(/^\/maps\/(?:place|search)\/([^/]+)/)?.[1]);
+  }else if(/^(?:www\.)?openstreetmap\.org$/.test(h)){
+   hit=point(p.get('mlat')||'',p.get('mlon')||'');
+  }else if(h==='maps.apple.com'){
+   hit=pair(p.get('coordinate'))||pair(p.get('q'))||pair(p.get('daddr'));
+  }else if(h==='map.kakao.com'){
+   const m=decodeURIComponent(u.pathname).match(/^\/link\/(?:map|to)\/([^,]+),([^,]+),([^,/]+)\/?$/);
+   if(m)hit=point(m[2],m[3],m[1]);
+  }else if(/^(?:m\.)?map\.naver\.com$/.test(h)){
+   hit=point(p.get('lat')||p.get('dlat')||'',p.get('lng')||p.get('dlng')||'');
+  }
+  return hit?{hit}:unknown;
+ }catch{return unknown}
+}
+function savedPlaces(s,q,area=''){
+ const key=simplePlace(q),out=[];
+ if(key.length<2)return out;
+ const hint=addressHint(q,area);
+ if(hint)out.push(hint);
+ // Never look up a different local or cloud book. Omit personal notes and media.
+ for(const [kind,source] of [['hotels','本旅程住宿'],['cars','本旅程租車'],['places','收藏景點'],['events','本旅程行程']]){
+  for(const item of s[kind]||[]){
+   const title=item.name||item.title||'';
+   if(!coords(item)||![title,item.address,item.korean].some(t=>simplePlace(t).includes(key)))continue;
+   out.push({title,address:item.address||'',lat:item.lat,lng:item.lng,category:item.category||(kind==='hotels'?'住宿':kind==='cars'?'交通':'景點'),source});
+   if(out.length>=20)return out;
+  }
+ }
+ return out;
+}
+function extraPlaceTerms(q){
+ const text=String(q).normalize('NFKC').trim().replace(/[’‘ʼ]/g,"'"),street=text.match(/^(\d+(?:-\d+)?)\s*,?\s+([a-z0-9-]+-(?:gil|ro|daero))\b/i);
+ const variants=[];
+ if(street)variants.push(street[2]+' '+street[1],street[1]+' '+street[2]);
+ if(text.includes("'"))variants.push(text,text.replaceAll("'",""));
+ if(/[（(]/.test(text))variants.push(text.replace(/\([^)]*\)/g,' ').trim());
+ return [...new Set(variants)].filter(t=>t&&t!==q);
+}
+function placeSearchLinks(q,area=''){
+ q=String(q||'').trim().slice(0,220);
+ if(!q||parsePlaceInput(q))return [];
+ const hint=addressHint(q,area),a=String(area||'').trim().slice(0,100),region=searchRegion(a);
+ const query=[q,a&&!q.includes(a)?a:''].filter(Boolean).join(' '),ko=hint?.address||query;
+ const g=['Google 地圖','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(hint?.english||query)];
+ const w=['網頁搜尋','https://www.google.com/search?q='+encodeURIComponent(query)];
+ const osm=['OpenStreetMap','https://www.openstreetmap.org/search?query='+encodeURIComponent(query)];
+ const kr=[['NAVER 地圖','https://map.naver.com/p/search/'+encodeURIComponent(ko)],['KakaoMap','https://map.kakao.com/?q='+encodeURIComponent(ko)]];
+ return region==='KR'||hint||/[가-힣]/.test(q)?[...kr,g,w]:[g,osm,w,...(!a?kr:[])];
+}
+
+
 function photonCandidates(payload){const out=[],seen=new Set();for(const f of (Array.isArray(payload?.features)?payload.features:[]).slice(0,40)){const p=f?.properties,g=f?.geometry;if(!p||g?.type!=='Point'||!Array.isArray(g.coordinates)||g.coordinates.length!==2)continue;const [lng,lat]=g.coordinates;if(typeof lat!=='number'||typeof lng!=='number'||!coords({lat:String(lat),lng:String(lng)}))continue;const txt=v=>typeof v==='string'?v.trim().slice(0,200):'',title=txt(p.name)||[txt(p.street),txt(p.housenumber)].filter(Boolean).join(' ')||txt(p.city)||txt(p.locality);if(!title)continue;const address=[txt(p.street),txt(p.housenumber),txt(p.district),txt(p.city),txt(p.county),txt(p.state),txt(p.postcode),txt(p.country)].filter((v,i,a)=>v&&a.indexOf(v)===i&&v!==title).join(' · ').slice(0,400);const key=[title,lat.toFixed(6),lng.toFixed(6)].join('|');if(seen.has(key))continue;seen.add(key);const osmKey=txt(p.osm_key),osmValue=txt(p.osm_value),category=osmKey==='shop'?'購物':osmKey==='amenity'&&/^(restaurant|cafe|fast_food|bar|food_court|ice_cream)$/.test(osmValue)?'餐飲':osmKey==='tourism'&&/^(hotel|hostel|guest_house|motel|apartment|camp_site)$/.test(osmValue)?'住宿':/^(aeroway|railway|public_transport)$/.test(osmKey)||osmValue==='bus_station'?'交通':'景點';out.push({id:'photon-'+out.length,title:title.slice(0,200),address,lat:String(lat),lng:String(lng),category,travelMode:'other',status:'候選'});if(out.length>=10)break;}return out;}
 function photonURL(query,area='',center=null,lang=''){const q=String(query||'').trim().slice(0,150),a=String(area||'').trim().slice(0,100),codes={'台灣':'TW','臺灣':'TW','台湾':'TW','Taiwan':'TW','韓國':'KR','南韓':'KR','South Korea':'KR','한국':'KR','日本':'JP','Japan':'JP','香港':'HK','新加坡':'SG','泰國':'TH','美國':'US','英國':'GB','法國':'FR','澳洲':'AU','越南':'VN','中國':'CN'};const u=new URL('https://photon.komoot.io/api/');const code=codes[a];u.searchParams.set('q',q?(code?q:[q,a].filter(Boolean).join(' ')):a);u.searchParams.set('limit','10');if(q&&code)u.searchParams.set('countrycode',code);if(center&&coords(center)){u.searchParams.set('lat',center.lat);u.searchParams.set('lon',center.lng);u.searchParams.set('zoom','12');}if(['en','de','fr','it'].includes(lang))u.searchParams.set('lang',lang);return u.href;}
 // Regional aliases are search hints only, never fabricated coordinates.
@@ -163,4 +304,4 @@ function setPrepDone(s,id,owner,done){const t=s.tasks.find(x=>x.id===id);if(!t)t
 function favoriteFor(s,e){const places=s.places||[],linked=places.find(p=>p.id===e.sourcePlace);if(linked)return linked;const name=x=>String(x.title||'').trim().toLocaleLowerCase(),address=x=>String(x.address||'').trim().toLocaleLowerCase();const matches=places.filter(p=>name(p)===name(e)&&(coords(p)&&coords(e)?Math.abs(Number(p.lat)-Number(e.lat))<.0001&&Math.abs(Number(p.lng)-Number(e.lng))<.0001:address(p)&&address(p)===address(e)||!coords(p)&&!coords(e)&&!address(p)&&!address(e)));return matches.length===1?matches[0]:null;}
 function addFavorite(s,id){const e=s.events.find(x=>x.id===id);if(!e)throw Error('找不到行程');s.places??=[];let p=favoriteFor(s,e);if(!p){p={id:uid(),votes:[]};for(const k of ['title','korean','address','map','lat','lng','note','category','duration','photo','hours','admission','parking','tips','official','dmUrl'])p[k]=String(e[k]??'');s.places.push(p);}e.sourcePlace=p.id;return p.id;}
 function removeFavorite(s,id){if(!(s.places||[]).some(p=>p.id===id))return false;const linked=s.events.filter(e=>e.sourcePlace===id);for(const e of linked)e.sourcePlace='';for(const x of s.shopping)if(x.place===id)x.place='';unlinkTarget(s,'place',id);s.places=s.places.filter(p=>p.id!==id);return true;}
-const api={favoriteFor,addFavorite,removeFavorite,shopTwd,prepRows,normalizePrep,setPrepDone,placeSearchArea,placeSearchTerms,searchRegion,wikiPlaceTerms,addMemberPrep,prepProgress,photonCandidates,photonURL,deletePlannerStop,pickerCandidates,pendingRoadLegs,wikiCandidates,tripTemplate,applyTripTemplate,DM_AUDIENCES,locationDM,dmAudience,demoSeed,mapStudioModel,recommendPlaces,coordinatePair,roadFingerprint,verifiedRoad,decodeRoad,ROAD_MODES,airDistance,roadPlan,roadDirections,memberRemovalInfo,removeMember,VERSION,DB_API_VERSION,DATA_SCHEMA_VERSION,KEY,DAYS,AREAS,CATEGORIES,CURRENCIES,CURRENCY_SYMBOLS,currencyLabel,formatMoney,days,coords,newTrip,copyTrip,memberUsed,activeMembers,syncLegacy,uid,clone,seed,validate,upgrade,load,save,twd,summary,shares,families,receiptLink,settlementCsv,safeMap,mapLinks,removeEvent,moveEvent,reorderEvent,routeSummary,csv,luggageStatus,travelAnalysis,unlinkTarget,mediaFor,mediaTarget,removeMedia,MEDIA_NAME,MEDIA_DATA};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TB=api;})(globalThis);
+const api={addressHint,savedPlaces,parsePlaceInput,placeSearchLinks,extraPlaceTerms,localBookKey,localIds,localRecent,localCatalogue,blankState,LAST_LOCAL,BOOK_PREFIX,favoriteFor,addFavorite,removeFavorite,shopTwd,prepRows,normalizePrep,setPrepDone,placeSearchArea,placeSearchTerms,searchRegion,wikiPlaceTerms,addMemberPrep,prepProgress,photonCandidates,photonURL,deletePlannerStop,pickerCandidates,pendingRoadLegs,wikiCandidates,tripTemplate,applyTripTemplate,DM_AUDIENCES,locationDM,dmAudience,demoSeed,mapStudioModel,recommendPlaces,coordinatePair,roadFingerprint,verifiedRoad,decodeRoad,ROAD_MODES,airDistance,roadPlan,roadDirections,memberRemovalInfo,removeMember,VERSION,DB_API_VERSION,DATA_SCHEMA_VERSION,KEY,DAYS,AREAS,CATEGORIES,CURRENCIES,CURRENCY_SYMBOLS,currencyLabel,formatMoney,days,coords,newTrip,copyTrip,memberUsed,activeMembers,syncLegacy,uid,clone,seed,validate,upgrade,load,save,twd,summary,shares,families,receiptLink,settlementCsv,safeMap,mapLinks,removeEvent,moveEvent,reorderEvent,routeSummary,csv,luggageStatus,travelAnalysis,unlinkTarget,mediaFor,mediaTarget,removeMedia,MEDIA_NAME,MEDIA_DATA};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TB=api;})(globalThis);

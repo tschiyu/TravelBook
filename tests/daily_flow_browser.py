@@ -19,6 +19,7 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500);page=ctx.new_page();page.set_default_timeout(8000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
+        page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();assert page.locator('#help-link').get_attribute('href')=='assets/TravelBook_User_Guide.pdf'
         assert page.evaluate('document.querySelector("#help-link").getBoundingClientRect().right<=innerWidth')
         page.evaluate("setTab('itinerary');day=0;planView='list';render()")
