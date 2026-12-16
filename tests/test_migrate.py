@@ -28,6 +28,15 @@ class MigrationTest(unittest.TestCase):
         for term in ['TB_DM_DISABLED','revoke all on function public.tb_dm_claim(uuid)','authenticated, service_role','Already applied:']:
             self.assertIn(term,s)
         self.assertNotIn('drop table',s.lower())
+    def test_travelers(self):
+        p=ROOT/'supabase/migrations/20261216000100_traveler_links.sql'
+        sql=m.migration_script(p)
+        for term in ["'my_traveler'",'owner_traveler','TB_TRAVELER_BUSY','TB_TRAVELER_CHANGED','TB_TRAVELER_INVALID','TB_TRAVELER_EMAIL','email_confirmed_at','active_slots',"payload->'media'",'350000','TB_CONFLICT','TB_FILES_REMAIN','Already applied:']:
+            self.assertIn(term,sql)
+        self.assertLess(sql.index("if r <> 'admin' then raise exception 'TB_FORBIDDEN'"),sql.index("if op in ('link_traveler','invite')"))
+        self.assertNotIn('drop table',sql.lower())
+        self.assertEqual(sql.lower().count('grant '),1)
+        self.assertIn('grant execute on function public.tb_action(text,jsonb) to authenticated;',sql.lower())
     def test_reject_invalid(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'20261215000100_bad.sql';p.write_text('begin;\ncommit;\ncommit;');self.assertRaises(ValueError,m.migration_script,p)

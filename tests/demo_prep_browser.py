@@ -24,20 +24,20 @@ with sync_playwright() as p:
         a.evaluate("x=>x.scrollIntoView({block:'center'})");a.click();page.wait_for_function("state.events[3].id==='demo-e4'")
         b=page.locator('[data-action=move-down][data-id=demo-e4]');b.evaluate("x=>x.scrollIntoView({block:'center'})");b.click();page.wait_for_function("state.events[4].id==='demo-e4'")
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.0.0_itinerary.png'))
+        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.1.0_itinerary.png'))
         page.evaluate("setTab('expenses');editor('expense','demo-x0')")
         method=page.locator('[name=method]');assert method.input_value()=='weight'
         if not method.is_visible():page.locator('#editor .form-section summary').first.click()
         slider=page.locator('[data-allocation-slider]').first;slider.fill('3');assert page.locator('[data-allocation]').first.input_value()=='3'
         method.select_option('amount');assert '64,000' in page.locator('#allocation-preview').inner_text()
-        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.0.0_split.png'))
+        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.1.0_split.png'))
         page.locator('#editor button[type=submit]').click();page.wait_for_function("state.expenses.find(x=>x.id==='demo-x0').method==='amount'")
         assert page.evaluate("Object.values(C.shares(state.expenses[0])).reduce((a,b)=>a+b,0)===64000")
         page.evaluate("editor('expense','demo-x1')");assert page.locator('[name=method]').input_value()=='amount';page.locator('#editor [data-action=close]').first.click()
         page.evaluate("setTab('tasks')");check=page.locator('[data-task=t0]');check.check();page.wait_for_function("C.prepRows(state,'m1').find(t=>t.id==='t0').done")
         page.locator('.prep-person[data-id=m1]').click();assert check.is_checked();check.uncheck();page.wait_for_function("C.prepRows(state,'').find(t=>t.id==='t0').sharedCount===7")
         page.locator('.prep-person').first.click();assert check.evaluate('x=>x.indeterminate');assert not check.is_checked()
-        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.0.0_prep.png'))
+        if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V2.1.0_prep.png'))
         page.locator('.prep-person[data-id=m1]').click();check.check();page.locator('.prep-person').first.click();assert check.is_checked()
         assert not errors,errors
         print(f'PASS {width}px: visible move arrows, actual sample weight-to-amount save, shared-member checkbox and aggregate',flush=True)

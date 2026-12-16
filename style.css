@@ -288,3 +288,86 @@ main .travel-big{display:flex;flex-wrap:wrap;gap:6px}main .travel-big button,mai
  #poster-dialog #poster-title{font-size:17px}
 }
 
+
+/* V2.1 | The image is never hidden by the title or controls. */
+.hero.has-cover{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;background:var(--white);padding:0;border:1px solid var(--line);isolation:isolate}
+.hero.has-cover::before,.hero.has-cover::after{display:none}
+.hero.has-cover .cover-image{display:block;min-width:0;min-height:0;margin:0;width:100%;border:0;position:relative;overflow:hidden;background:var(--soft);border-radius:0;box-shadow:none;padding:0;cursor:zoom-in;transform:none}
+.hero.has-cover .cover-fit{padding:8px}
+.hero.has-cover .hero-photo{display:block;position:static;inset:auto;width:100%;max-width:none;height:auto;max-height:min(54vh,520px);max-height:min(54dvh,520px);object-fit:contain;z-index:auto;color:var(--ink);border-radius:0;margin:auto}
+.hero.has-cover .cover-fill{aspect-ratio:2.4;align-self:center}
+.hero.has-cover .cover-fill .hero-photo{position:absolute;max-height:none;object-fit:cover;margin:0}
+.hero.has-cover .hero-content{max-width:none;min-width:0;pointer-events:auto;padding:18px 20px}
+:root .hero.has-cover .hero-content,:root .hero.has-cover .hero-content h1,:root .hero.has-cover .hero-content p,
+:root[data-theme="dark"] .hero.has-cover .hero-content,:root[data-theme="dark"] .hero.has-cover .hero-content h1,:root[data-theme="dark"] .hero.has-cover .hero-content p{color:var(--ink)}
+.hero.has-cover .hero-content h1{font-size:clamp(1.42rem,3vw,2.1rem);margin:10px 0 5px;line-height:1.3}
+.hero.has-cover .hero-content .pill{background:var(--soft);color:var(--green)}
+.hero.has-cover .cover-weather{display:inline-flex;vertical-align:middle;margin:2px 0 3px 6px;max-width:calc(100% - 6px)}
+.cover-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.cover-actions button,.hero.has-cover .cover-actions .hero-change{position:static;min-height:42px;flex:1 1 auto;font-size:.9rem;border-radius:12px;margin:0;box-shadow:none;padding:8px 12px}
+.hero.has-cover .cover-actions .hero-change{color:white;background:#20695c;border:1px solid #20695c}
+@media(min-width:920px){
+ .hero.has-cover{grid-template-columns:minmax(0,1.52fr) minmax(264px,1fr)}
+ .hero.has-cover .cover-fit{align-self:stretch;display:grid;align-content:center}
+ .hero.has-cover .hero-content{padding:22px}
+}
+#media-dialog{max-width:calc(100vw - 16px);max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px);overflow:auto;overscroll-behavior:contain}
+#media-dialog .dialog-foot{position:sticky;bottom:0;z-index:2;flex-wrap:wrap;gap:7px;padding:12px 0 6px;background:var(--white);border-top:1px solid var(--line)}
+#media-dialog .dialog-foot button{min-height:43px;flex:1 0 auto;font-size:.9rem}
+#media-dialog .adjust-current{width:100%;margin:10px 0}
+#media-dialog input[type=file],.new-cover-box input[type=file]{width:100%;min-width:0;max-width:100%;font-size:.9rem}
+.new-cover-preview:has(canvas:not([hidden])){aspect-ratio:auto;background:var(--soft);overflow:visible}
+#media-preview.is-cover,.new-cover-preview{min-width:0}
+#media-preview.is-cover:not([hidden]),.new-cover-preview:has(canvas:not([hidden])){display:flex;align-items:center;justify-content:center;padding:4px;border:1px solid var(--line);background:var(--soft);border-radius:12px}
+#media-preview.is-cover canvas,.new-cover-preview canvas:not([hidden]){width:auto;max-width:100%;height:auto;max-height:min(40vh,400px);max-height:min(40dvh,400px);object-fit:contain;display:block;border-radius:0}
+canvas[data-framing=fill]{cursor:grab;touch-action:none}
+canvas[data-framing=fill]:active{cursor:grabbing}
+.frame-panel [hidden],.frame-panel[hidden],#media-preview[hidden]{display:none!important}
+.frame-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-radius:13px;margin:12px 0 7px;padding:4px;background:var(--soft);border:1px solid var(--line)}
+.frame-modes button{display:block;min-width:0;border:0;color:var(--muted);background:transparent;padding:7px 4px;border-radius:10px;font-weight:700;font-size:.94rem;min-height:42px}
+.frame-modes button[aria-pressed=true]{color:white;background:#20695c}
+.frame-panel .mini{margin:6px 0 9px;line-height:1.5}
+.frame-slider{display:grid;grid-template-columns:auto minmax(0,1fr) 3.1em;align-items:center;gap:10px;font-size:.88rem;font-weight:600}
+.frame-slider span{min-width:4.2em}
+.frame-slider input[type=range]{width:100%;min-width:0;min-height:38px;accent-color:var(--green);padding:0;margin:0;border:0;background:none}
+.frame-slider output{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+#media-error:empty{display:none}
+@media(max-width:420px){
+ .hero.has-cover .hero-content{padding:14px}
+ #media-dialog .dialog-foot .danger{flex-basis:100%}
+ .new-cover-box{padding:9px}
+}
+
+
+/* Travel companions and per-account labels. */
+.traveler-links{display:grid;gap:10px;padding:15px;margin:12px 0 16px;background:var(--soft);border:1px solid var(--line);border-radius:15px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.traveler-links .field,.traveler-links p{margin:0}
+.traveler-links .row{gap:8px}
+.traveler-links small,.binding-name small{color:var(--muted);font-size:.82rem;line-height:1.55}
+.binding-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.binding-name{display:grid;min-width:0;overflow-wrap:anywhere}
+.binding-fields{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:7px;min-width:0}
+.binding-fields select,.traveler-links select{min-width:0;width:100%;max-width:100%;min-height:44px;background-color:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:1rem;padding:8px}
+.binding-fields button{min-height:44px}
+.binding-fields button:enabled{background:#20695c;color:white;border-color:#20695c}
+.binding-pending{overflow-wrap:anywhere}
+.self-badge{display:inline-block;font-size:.83rem;font-weight:700;line-height:1.5;max-width:100%;padding:3px 9px;border-radius:10px;overflow-wrap:anywhere;background:#e0f4ea;color:#145444}
+:root[data-theme=dark] .self-badge{background:#1e5047;color:#cff8e6}
+.setting-content .traveler-line{display:flex;justify-content:space-between;align-items:center;padding:11px 6px;gap:8px;min-width:0}
+.traveler-line>span{min-width:0;overflow-wrap:anywhere;flex:1 1 130px}
+.traveler-line.is-me{border-left:3px solid var(--green);background:var(--soft);border-radius:9px;padding-left:10px}
+.traveler-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.traveler-buttons button{padding:8px 12px}
+#main[data-page=cloud] .card b,#main[data-page=cloud] .card h2{overflow-wrap:anywhere}
+#main[data-page=cloud] .row>div{min-width:0}
+@media(max-width:760px){
+ .binding-row{grid-template-columns:minmax(0,1fr);gap:7px}
+ .traveler-links{padding:12px}
+ .binding-fields button{padding-inline:12px}
+}
+@media(max-width:500px){
+ .setting-content .traveler-line{display:grid;grid-template-columns:minmax(0,1fr)}
+ .traveler-buttons button{padding:7px 3px}
+ .traveler-links{padding:10px}
+}
+
