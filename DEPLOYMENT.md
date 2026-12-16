@@ -4,7 +4,7 @@
 
 ## 本版更新
 
-TravelBook V3.0.0 新增旅程下拉選單、手動儲存、重開接續與多種地點搜尋方式。從 V2.1.0 升級時沿用七份 SQL 及原本雲端設定。無需新增搜尋金鑰。本機操作不依賴資料庫。
+TravelBook V3.0.1 新增本機 Demo 移除、重複清理與再次開啟功能。V3.0.0 或 V2.1.0 升級時沿用七份 SQL 與現有雲端設定。更新本身不會刪除任何旅程，舊版 Demo 可在「我的旅程」確認後移除。
 
 ## 既有自動部署環境
 
@@ -26,7 +26,7 @@ Already applied: 20261216000100_traveler_links.sql
 
 第七份首次顯示 `Applied`，之後顯示 `Already applied`。更早版本會依序套用缺少的檔案。不要改動已套用的 SQL 或重跑 baseline。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V3.0.0、DB API V1、Data Schema 2、Sync 1、Media 1。請共同編輯的成員一併更新。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V3.0.1、DB API V1、Data Schema 2、Sync 1、Media 1。請共同編輯的成員一併更新。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -65,13 +65,22 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V3.0.0 驗收
+## V3.0.1 驗收
 
 1. 用新建瀏覽器設定檔進入開始頁，建立兩趟本機旅程，使用頂部選單切換。舊瀏覽器設定檔應保留原本旅程。避免清除既有網站儲存空間。
 2. 儲存後停留在記帳頁，關閉 App 再從同一入口重開，確認顯示該趟首頁。再用測試帳號登入，開啟雲端旅程重做相同步驟，確認不需重新輸入密碼。
 3. 用管理者或編輯者儲存，核對新的 Rev 與另一台裝置上的資料。測試登出、唯讀角色、離線恢復及登入撤銷。
 4. 在新增住宿或行程搜尋 Summer’s House，核對韓文門牌與候選座標。以一個未收錄的旅店檢查其他地圖入口、貼入座標及短連結提示。
 5. 可另外安裝 Python Playwright 和 Chromium 後執行 python3 tests/v300_browser.py。測試自行啟動本機 HTTP 伺服器並封鎖外部請求。帳號流程另見 CLOUD.md。
+
+### 本機 Demo 驗收
+
+請使用測試瀏覽器設定檔。
+
+1. 以範本建立本機 Demo，再從範本重新開啟。確認數量不增加。
+2. 到「我的旅程」按「移除 Demo」，先取消並核對資料仍在，再確認移除。只剩一份且無其他旅程時，重開應回到開始頁。
+3. 在 V3.0.0 測試環境建立三份 Demo，只修改其中一份。更新後清理重複 Demo，確認保留修改的旅程和一份原始範例。
+4. 以雲端測試旅程為目前旅程，在清單移除本機 Demo。核對雲端名稱、版本與登入狀態均未變更。
 
 ### 封面與旅伴相容性
 
@@ -119,7 +128,7 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V2.1.0 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，確認一次 Y。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
 
-若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V3.0.0 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
+若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V3.0.1 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
 
 
 ## 既有功能回歸

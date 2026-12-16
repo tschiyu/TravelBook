@@ -72,10 +72,11 @@ function chooseLocal(id){
  cloudSetLocal();
  setTab(blocked?'settings':'home');
 }
-function createLocal(n,selfId=''){
+function createLocal(n,selfId='',demo=false){
  if(cloud.busy||cloud.locked||cloud.draft)return false;
  try{
-  const id=localStorage.getItem(C.KEY)===null?'first':C.uid();
+  // The origin belongs to the local storage key, never to shared data or exported JSON.
+  const id=demo?'demo-'+C.uid():C.legacyDemo(n)?'book-'+C.uid():localStorage.getItem(C.KEY)===null?'first':C.uid();
   if(localStorage.getItem(C.localBookKey(id))!==null)throw Error('旅程識別碼重複，請再試一次。');
   const data=C.normalizePrep(n);data.updated=new Date().toISOString();
   C.save(localStorage,data,id);
@@ -84,6 +85,109 @@ function createLocal(n,selfId=''){
   if(!storeLocalTraveler(selfId))notify('旅程已建立，請在設定選擇「我是誰」。');
   return true;
  }catch(e){notify('無法新增本機旅程，原有旅程已保留。'+e.message);return false}
+}
+function demoBooks(books=C.localCatalogue(localStorage)){
+ return books.filter(t=>t.demo);
+}
+function demoActions(settingsPage=false,items=demoBooks()){
+ const current=items.find(t=>t.id===localBook&&!cloudActive()&&!resumeTarget);
+ const button=settingsPage&&current?btn('移除本機 Demo','remove-local-demo',current.id,'danger'):
+  btn(items.length?'開啟本機 Demo':'建立本機 Demo','add-demo');
+ return button+(items.length>1||settingsPage&&items.length&&!current?go('管理 Demo（'+items.length+'）','library'):'');
+}
+function openOrCreateDemo(){
+ const open=async()=>{
+  if(editing||mediaSession||mediaWorking||cloud.busy||cloud.locked||cloud.draft||restoring||savingNow){
+   notify('請先完成編輯或儲存，再開啟 Demo。');return;
+  }
+  const items=demoBooks();
+  if(items.length){
+   const item=items.find(t=>t.id===localBook&&!cloudActive())||items[0];
+   chooseLocal(item.id);
+  }else if(createLocal(C.demoSeed(),'',true)){
+   setTab('home');notify('已建立本機 Demo');
+  }
+ };
+ // Serialize simultaneous clicks across tabs where Web Locks are available.
+ if(navigator.locks?.request)return navigator.locks.request('travelbook.create-demo',open).catch(()=>notify('暫時無法開啟 Demo，請稍後再試。'));
+ return open();
+}
+function demoWhen(item){
+ const d=new Date(item.updated);
+ return Number.isFinite(d.getTime())?'最後修改 '+d.toLocaleString('zh-TW',{hour12:false}):'';
+}
+function duplicateDemos(items){
+ const originals=items.filter(t=>t.demo==='original');
+ const keep=originals.find(t=>t.id===localBook&&!cloudActive()&&!resumeTarget)||originals[0];
+ return {keep,remove:originals.filter(t=>t!==keep)};
+}
+function clearDemoReferences(id){
+ // Only references to this local ID. Never remove a session, cloud pointer or unrelated preference.
+ try{
+  if(localStorage.getItem(C.LAST_LOCAL)===id)localStorage.removeItem(C.LAST_LOCAL);
+  localStorage.removeItem(localSelfKey(id));
+  for(let i=localStorage.length-1;i>=0;i--){
+   const k=localStorage.key(i);
+   try{
+    if(k?.startsWith('travelbook.resume.v3.')){
+     const ref=JSON.parse(localStorage.getItem(k));
+     if(ref?.kind==='local'&&ref.id===id)localStorage.removeItem(k);
+    }else if(k?.startsWith('travelbook.auto-road.v1:')){
+     const ref=JSON.parse(k.slice('travelbook.auto-road.v1:'.length));
+     if(Array.isArray(ref)&&ref[0]===(id==='first'?'local':'local:'+id))localStorage.removeItem(k);
+    }
+   }catch{}
+  }
+ }catch{}
+}
+function afterLocalRemoval(){
+ const books=C.localCatalogue(localStorage);
+ const next=books.find(t=>!t.demo&&!t.error)||books.find(t=>!t.error);
+ localBook=next?.id||C.localRecent(localStorage);
+ if(cloudActive()||resumeTarget||cloud.locked){initial=C.load(localStorage,localBook);render();return}
+ cloudSetLocal();
+ setTab(blocked?'settings':!next?'home':tab==='library'?'library':'home');
+}
+function removeLocalDemo(id,bulk=false){
+ if(cloud.busy||cloud.locked||editing||mediaSession||mediaWorking||restoring||savingNow){
+  notify('請先完成編輯或儲存，再移除 Demo。');return;
+ }
+ const items=demoBooks();
+ const {keep,remove}=duplicateDemos(items);
+ const targets=bulk?remove:items.filter(t=>t.id===id);
+ const stale=()=>{render();notify('旅程資料已變動，請重新確認清單。')};
+ if(!targets.length){stale();return}
+ const selected=targets[0];
+ const before=new Map();
+ const removed=[];
+ try{
+  for(const t of bulk?[keep,...targets]:targets){
+   const raw=localStorage.getItem(C.localBookKey(t.id));
+   if(!raw||C.localDemoKind(t.id,JSON.parse(raw))!==t.demo||
+    (t.id===localBook&&!cloudActive()&&!resumeTarget&&initial.raw!==raw)){stale();return}
+   before.set(t.id,raw);
+  }
+  const prompt=bulk?
+   `確定移除 ${targets.length} 份重複的本機 Demo？\n保留${keep.id===localBook&&!cloudActive()?'目前開啟':'最近儲存'}的原始 Demo，以及所有已修改的旅程。\n移除後無法復原。`:
+   [`確定移除本機 Demo「${selected.title}」？`,demoWhen(selected),
+    selected.demo==='changed'?'這份 Demo 已修改，若要保留內容，請先取消並匯出 JSON。':'',
+    '本機行程、記帳及照片會一併移除，無法復原。雲端旅程不受影響。'].filter(Boolean).join('\n');
+  if(!confirm(prompt))return;
+  // Re-read after the modal. If another tab changed the list, leave the books alone.
+  const unchanged=t=>localStorage.getItem(C.localBookKey(t.id))===before.get(t.id);
+  if(!targets.every(unchanged)||(bulk&&!unchanged(keep))){stale();return}
+  for(const t of targets){
+   if(!unchanged(t)||(bulk&&!unchanged(keep)))break;
+   localStorage.removeItem(C.localBookKey(t.id));
+   removed.push(t.id);
+   clearDemoReferences(t.id);
+  }
+ }catch{
+  if(!removed.length){notify('無法移除本機 Demo，請確認瀏覽器的儲存權限。');return}
+ }
+ if(removed.includes(localBook))afterLocalRemoval();else render();
+ notify(removed.length!==targets.length?`已移除 ${removed.length} 份，其餘請重新確認。`:
+  bulk?`已清理 ${removed.length} 份重複 Demo`:'已移除本機 Demo');
 }
 function showCloudTitle(){
  return cloudActive()&&!cloud.locked?state.trip.title:'';
@@ -96,16 +200,21 @@ function currentTripRows(compact=false){
  }
  const group=(label,items,online)=>{
   if(!items.length)return '';
+  const demos=online?[]:demoBooks(items);
+  const count=compact?0:duplicateDemos(demos).remove.length;
+  const clean=count?`<div class="demo-clean"><span>只清理內容相同的原始 Demo，保留一份。</span>${btn('清理重複 Demo（'+count+'）','clean-local-demos','','secondary')}</div>`:'';
   const rows=items.map(t=>{
    const active=!resumeTarget&&!cloud.locked&&(online?cloud.id===t.id:!cloudActive()&&localBook===t.id);
    const title=active&&!blocked?state.trip.title:t.title;
    const dates=active&&!blocked?state.trip:t;
-   const sub=[dates.start&&dates.end?dates.start+' – '+dates.end:'',online?roleName(active?cloud.role:t.role):'',dates.archived?'已封存':''].filter(Boolean).join(' · ');
-   return `<div class="pick-row ${active?'is-open':''}"><button class="pick-target" data-action="${active&&!blocked?'open-current':online?'cloud-open':'open-local'}" data-id="${attr(t.id)}" ${active?'aria-current="true"':''}>
+   const demo=!online&&t.demo;
+   const hint=demo?'Demo'+(demos.length>1?' '+(demos.indexOf(t)+1):'')+' · '+(demo==='original'?'原始範例':'已修改'):'';
+   const sub=[hint,demo&&!compact?demoWhen(t):dates.start&&dates.end?dates.start+' – '+dates.end:'',online?roleName(active?cloud.role:t.role):'',dates.archived?'已封存':''].filter(Boolean).join(' · ');
+   return `<div class="pick-row ${demo&&!compact?'demo-row ':''}${active?'is-open':''}"><button class="pick-target" data-action="${active&&!blocked?'open-current':online?'cloud-open':'open-local'}" data-id="${attr(t.id)}" ${active?'aria-current="true"':''}>
     <span class="pick-icon">${svgIcon(online?'cloud':'itinerary')}</span><span class="pick-copy"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="pick-tick" aria-hidden="true">${active?'✓':'›'}</span>
-   </button>${!compact&&online?btn('備份','cloud-backup-trip',t.id):''}</div>`;
+   </button>${!compact&&online?btn('備份','cloud-backup-trip',t.id):''}${!compact&&demo?btn('移除 Demo','remove-local-demo',t.id,'danger','aria-label="移除 '+attr(hint+' '+title)+'"'):''}</div>`;
   }).join('');
-  return `<section class="pick-group"><h3>${label} <span>${items.length}</span></h3>${rows}</section>`;
+  return `<section class="pick-group"><h3>${label} <span>${items.length}</span></h3>${clean}${rows}</section>`;
  };
  if(!compact&&libraryFilter!=='all')remote=remote.filter(t=>!!t.archived===(libraryFilter==='archived'));
  const localGroup=group('本機旅程',local,false);
@@ -214,7 +323,7 @@ function expenses(){const s=C.summary(state),rows=state.expenses.filter(e=>(filt
 function shopping(){const dm=currentDM(),base=dm?dm.items:state.shopping,rows=C.dmAudience(base,dmAudienceFilter).filter(e=>(shopFilter==='全部'||e.status===shopFilter)&&(!dmOwnerFilter||e.owner===dmOwnerFilter));return page(dm?dm.location.title+'｜購物 DM':'伴手禮清單',dm?'商品照片 · 全家一起選購':'可連結景點、紀錄購買人與送禮對象',cloudWritable()?btn('＋ 新增商品',dm?'dm-add':'edit-shop','','primary'):'')+dmControls(dm)+dmResearchPanel(dm)+`<div class="stats">${stat('全部商品',base.length+' 項')}${stat('待購買',base.filter(e=>['待購買','待比價'].includes(e.status)).length+' 項')}${stat('已購買',base.filter(e=>e.status==='已購買').length+' 項')}</div><div class="filters"><label>狀態 <select id="shop-filter">${['全部','待購買','待比價','已購買','取消'].map(c=>`<option ${c===shopFilter?'selected':''}>${c}</option>`).join('')}</select></label></div><div class="${dm?'dm-product-grid':'stack'}">${rows.map(e=>`<article class="card dm-product">${dmProductPhoto(e)}<div class="row"><div><h3>${esc(e.title)}</h3><small>${esc(e.place&&!e.event?(state.places||[]).find(p=>p.id===e.place)?.title||'未關聯':eventName(e.event))} · ${esc(memberName(e.owner))}</small></div>${tag(e.status,e.status==='待購買'?'orange':'')}</div><p>${e.qty} 件 · ${e.price?esc(money(e.price,e.currency))+' / 件 · '+esc(money(e.qty*e.price,e.currency))+' 小計':'價格待確認'}</p>${e.currency!=='TWD'&&e.price?`<p class="mini muted">${C.shopTwd(e)===null?'台幣小計待確認':'約 '+esc(money(C.shopTwd(e)))+' · '+(e.fxDate?esc(e.fxDate)+' 參考匯率':'手動／示範匯率')}</p>`:''}<p class="muted mini">${tag(e.audience||'全家')} · 送給：${esc(e.recipient||'待定')}</p><p class="note">${esc(e.note)}</p>${C.receiptLink(e.sourceUrl||'')?`<a href="${attr(C.receiptLink(e.sourceUrl))}" target="_blank" rel="noopener noreferrer">商品來源 ↗</a>`:''}${mediaGallery("shop",e.id,false)}<div class="record-actions dm-primary">${cloudWritable()&&['待購買','待比價'].includes(e.status)?btn('標記已購買','bought',e.id,'primary'):''}${cloudWritable()?`${btn('編輯','edit-shop',e.id)}${btn('＋ 商品照片','media-add','shop|'+e.id+'|photo')}${btn('＋ 收據','media-add','shop|'+e.id+'|receipt')}${btn('建立記帳','shop-expense',e.id)}${btn('刪除','delete-shop',e.id,'danger')}`:''}</div></article>`).join('')||empty('還沒有伴手禮，可從行程景點直接新增。')}</div><p class="muted mini">伴手禮金額不會自動列入記帳；建立記帳前請確認未重複登錄。</p>`}
 function travel(){const card=(x,type)=>`<article class="card"><div class="row"><h3>${esc(x.name)}</h3>${btn('編輯','edit-'+type,x.id)}</div><p>${esc(type==='hotel'?x.checkin:x.pickup)} ～ ${esc(type==='hotel'?x.checkout:x.return)}</p><p>${esc(x.address)}</p><p class="note muted">${esc(x.note)}</p><div class="actions">${mapButtons({title:x.name,address:x.address,map:x.map,lat:x.lat,lng:x.lng})}${btn('刪除','delete-'+type,x.id,'danger')}</div></article>`;return page('交通與住宿','自訂多段航班、住宿及租車')+`<div class="section-head"><h2>航班／交通</h2>${btn('＋ 新增','edit-flight','','primary')}</div><div class="two">${state.flights.map(f=>flightCard(f)+`<div class="actions">${btn('編輯','edit-flight',f.id)}${btn('刪除','delete-flight',f.id,'danger')}</div>`).join('')||empty('尚未新增')}</div><div class="section-head"><h2>住宿</h2>${btn('＋ 新增','edit-hotel','','primary')}</div><div class="two">${state.hotels.map(x=>card(x,'hotel')).join('')||empty('尚未新增')}</div><div class="section-head"><h2>租車</h2>${btn('＋ 新增','edit-car','','primary')}</div><div class="two">${state.cars.map(x=>card(x,'car')).join('')||empty('尚未新增')}</div>`}
 function tasks(){const scope=JSON.stringify([mediaScope(),state.trip.title,state.trip.start,state.trip.end]);if(scope!==prepScope){prepScope=scope;prepOwner='';}const members=C.activeMembers(state);if(prepOwner&&!members.some(m=>m.id===prepOwner))prepOwner='';const rows=C.prepRows(state,prepOwner),progress=C.prepProgress(state,prepOwner),all=C.prepProgress(state),groups=[...new Set(rows.map(t=>t.group))];return page('行前準備','共用事項同步到每位成員；全員完成才顯示全家完成',btn('＋ 新增','prep-add','','primary'))+`<section class="card prep-overview"><div class="row"><h2>全體準備進度</h2><b>${all.done} / ${all.total}</b></div><div class="progress"><span style="width:${all.total?100*all.done/all.total:0}%"></span></div><div class="actions">${btn('建立全員基本清單','prep-template','all')}${prepOwner?btn('建立此成員清單','prep-template',prepOwner):''}</div><small class="muted">共用勾選會更新所有使用中成員；個別勾選只更新自己。全體進度以每人每項計算，不重複計入共用總表。</small></section><div class="prep-members" aria-label="選擇成員">${[{id:'',name:'全家共用'},...members].map(m=>{const p=C.prepProgress(state,m.id);return `<button data-action="prep-select" data-id="${attr(m.id)}" class="prep-person ${m.id===prepOwner?'active':'secondary'}" aria-pressed="${m.id===prepOwner}"><b>${esc(travelerLabel(m))}</b><small>${p.done} / ${p.total}</small></button>`}).join('')}</div><section class="card"><div class="row"><h2>${esc(prepOwner?memberName(prepOwner):'全家共用')}</h2><b>${progress.done} / ${progress.total}</b></div><div class="progress"><span style="width:${progress.total?100*progress.done/progress.total:0}%"></span></div></section>${groups.map(g=>`<div class="section-head"><h2>${esc(g)}</h2></div><div class="card">${rows.filter(t=>t.group===g).map(t=>`<div class="checkline prep-check"><input type="checkbox" id="task-${attr(t.id)}" data-task="${attr(t.id)}" data-prep-owner="${attr(prepOwner)}" ${!t.owner&&!prepOwner&&t.sharedCount>0&&t.sharedCount<t.sharedTotal?'data-partial="true" aria-checked="mixed"':''} ${t.done?'checked':''}><label for="task-${attr(t.id)}" class="${t.done?'done':''}">${esc(t.title)}${!t.owner?`<br><small class="prep-shared-label">全家共用 · ${t.sharedCount}/${t.sharedTotal} 人完成</small>`:''}${t.due?`<br><small>${esc(t.due)}</small>`:''}</label>${!t.owner&&prepOwner?'':btn('編輯','edit-task',t.id)+btn('×','delete-task',t.id,'danger','aria-label="刪除待辦"')}</div>`).join('')}</div>`).join('')||empty('尚無事項，可新增或建立基本清單。')}${state.tasks.some(t=>t.owner&& !members.some(m=>m.id===t.owner))?`<details class="card" open><summary>停用成員的準備紀錄</summary>${state.tasks.filter(t=>t.owner&&!members.some(m=>m.id===t.owner)).map(t=>`<div class="checkline"><span>${esc(memberName(t.owner))} · ${esc(t.title)} · ${t.done?'已完成':'未完成'}</span>${btn('編輯','edit-task',t.id)}</div>`).join('')}</details>`:''}`}
-function settings(){const ms=C.activeMembers(state),scope=cloudActive()?'雲端旅程 · '+roleName(cloud.role):'本機旅程 · 此裝置保存';return page('設定與備份',scope)+`<div class="settings-stack"><section class="card settings-trip"><div class="row"><div><small>目前旅程</small><h2>${esc(state.trip.title)}</h2></div>${btn('編輯','edit-trip')}</div><p>${esc(state.trip.subtitle)}</p><small>${esc(state.trip.country)} · ${esc(state.trip.start)} ～ ${esc(state.trip.end)} · ${esc(C.currencyLabel(state.trip.currency))}</small><details class="settings-extra" open><summary>其他旅程操作</summary><p>預算：${state.trip.budget?money(state.trip.budget):'未設定'}</p><div class="actions">${btn('建立新旅程','new-trip')}${btn('複製旅程','copy-trip')}${btn(state.trip.archived?'取消封存':'封存旅程','archive-trip')}</div></details></section><div class="settings-label">旅程管理</div><div class="menu-surface settings-menu"><details class="setting-group" open><summary><span class="tool-icon">${svgIcon('places')}</span><span class="menu-copy"><b>旅遊成員</b><small>${ms.length} 位使用中 · 管理成員</small></span><span class="setting-chevron">›</span></summary><div class="setting-content">${travelerPanel()}<div class="row"><small>有帳務需先確認承接或重新均分。</small>${btn('＋ 新增','edit-member')}</div>${state.members.map(m=>`<div class="checkline traveler-line ${m.id===myTraveler()?'is-me':''}"><span><b>${esc(travelerLabel(m))}</b> ${tag(m.adult?'成人':'兒童','gray')} ${esc(m.family||'未分組')} ${m.inactive?tag('停用'):''}</span><div class="traveler-buttons">${btn('編輯','edit-member',m.id)}${btn(m.inactive?'啟用':'停用','toggle-member',m.id)}${btn('刪除','delete-member',m.id,'danger')}</div></div>`).join('')}</div></details><button class="menu-row" data-tab="cloud"><span class="tool-icon">${svgIcon('cloud')}</span><span class="menu-copy"><b>多人共同編輯</b><small>帳號、密碼、邀請與權限</small></span><span aria-hidden="true">›</span></button></div><div class="settings-label">外觀</div><section class="card appearance-card"><label class="field">顯示模式<select id="appearance-mode">${opt([['light','日間'],['dark','夜間'],['system','隨系統']],themePreference())}</select></label><small>只套用於目前裝置，不影響其他旅伴。</small></section><div class="settings-label">資料與 App</div><div class="menu-surface settings-menu"><details class="setting-group" open><summary><span class="tool-icon">${svgIcon('tools')}</span><span class="menu-copy"><b>資料管理</b><small>匯出、匯入、CSV 與重置</small></span><span class="setting-chevron">›</span></summary><div class="setting-content"><p>${cloudActive()?'匯入會取代共享資料，請先備份。':'匯入 JSON 會另建本機旅程，保留原有旅程。'}</p><div class="actions">${btn('匯出 JSON','export','','primary')}${blocked?btn('匯出原始資料','raw'):''}${!cloudActive()||cloud.role==='admin'?btn('匯入 JSON','import'):''}${btn('匯出記帳 CSV','csv')}${cloudActive()?'':btn('另建本機 Demo','reset','','danger')}</div><small>最後修改：${esc(state.updated?new Date(state.updated).toLocaleString('zh-TW'):'尚未修改')}</small></div></details><details class="setting-group" open><summary><span class="tool-icon">${svgIcon('settings')}</span><span class="menu-copy"><b>安裝與更新</b><small>APP V${C.VERSION} · 檢查網站更新</small></span><span class="setting-chevron">›</span></summary><div class="setting-content"><div class="actions">${btn('檢查網站更新','update','','primary')}${btn('列印目前頁面','print')}</div><p>iPhone：Safari → 分享 → 加入主畫面。Android／Chrome：瀏覽器選單 → 安裝應用程式（依裝置支援）。</p><p class="muted mini">DB API V${C.DB_API_VERSION} · Data Schema ${C.DATA_SCHEMA_VERSION} · Sync 1 · Media 1。外部地圖需網路。</p></div></details></div><div class="settings-bottom">TravelBook 旅伴 · V${C.VERSION}</div></div>`}
+function settings(){const ms=C.activeMembers(state),scope=cloudActive()?'雲端旅程 · '+roleName(cloud.role):'本機旅程 · 此裝置保存';return page('設定與備份',scope)+`<div class="settings-stack"><section class="card settings-trip"><div class="row"><div><small>目前旅程</small><h2>${esc(state.trip.title)}</h2></div>${btn('編輯','edit-trip')}</div><p>${esc(state.trip.subtitle)}</p><small>${esc(state.trip.country)} · ${esc(state.trip.start)} ～ ${esc(state.trip.end)} · ${esc(C.currencyLabel(state.trip.currency))}</small><details class="settings-extra" open><summary>其他旅程操作</summary><p>預算：${state.trip.budget?money(state.trip.budget):'未設定'}</p><div class="actions">${btn('建立新旅程','new-trip')}${btn('複製旅程','copy-trip')}${btn(state.trip.archived?'取消封存':'封存旅程','archive-trip')}</div></details></section><div class="settings-label">旅程管理</div><div class="menu-surface settings-menu"><details class="setting-group" open><summary><span class="tool-icon">${svgIcon('places')}</span><span class="menu-copy"><b>旅遊成員</b><small>${ms.length} 位使用中 · 管理成員</small></span><span class="setting-chevron">›</span></summary><div class="setting-content">${travelerPanel()}<div class="row"><small>有帳務需先確認承接或重新均分。</small>${btn('＋ 新增','edit-member')}</div>${state.members.map(m=>`<div class="checkline traveler-line ${m.id===myTraveler()?'is-me':''}"><span><b>${esc(travelerLabel(m))}</b> ${tag(m.adult?'成人':'兒童','gray')} ${esc(m.family||'未分組')} ${m.inactive?tag('停用'):''}</span><div class="traveler-buttons">${btn('編輯','edit-member',m.id)}${btn(m.inactive?'啟用':'停用','toggle-member',m.id)}${btn('刪除','delete-member',m.id,'danger')}</div></div>`).join('')}</div></details><button class="menu-row" data-tab="cloud"><span class="tool-icon">${svgIcon('cloud')}</span><span class="menu-copy"><b>多人共同編輯</b><small>帳號、密碼、邀請與權限</small></span><span aria-hidden="true">›</span></button></div><div class="settings-label">外觀</div><section class="card appearance-card"><label class="field">顯示模式<select id="appearance-mode">${opt([['light','日間'],['dark','夜間'],['system','隨系統']],themePreference())}</select></label><small>只套用於目前裝置，不影響其他旅伴。</small></section><div class="settings-label">資料與 App</div><div class="menu-surface settings-menu"><details class="setting-group" open><summary><span class="tool-icon">${svgIcon('tools')}</span><span class="menu-copy"><b>資料管理</b><small>${cloudActive()?'匯出、匯入與 CSV':'匯出、匯入與本機 Demo'}</small></span><span class="setting-chevron">›</span></summary><div class="setting-content"><p>${cloudActive()?'匯入會取代共享資料，請先備份。':'匯入 JSON 會另建本機旅程，保留原有旅程。'}</p><div class="actions">${btn('匯出 JSON','export','','primary')}${blocked?btn('匯出原始資料','raw'):''}${!cloudActive()||cloud.role==='admin'?btn('匯入 JSON','import'):''}${btn('匯出記帳 CSV','csv')}${cloudActive()?'':demoActions(true)}</div><small>最後修改：${esc(state.updated?new Date(state.updated).toLocaleString('zh-TW'):'尚未修改')}</small></div></details><details class="setting-group" open><summary><span class="tool-icon">${svgIcon('settings')}</span><span class="menu-copy"><b>安裝與更新</b><small>APP V${C.VERSION} · 檢查網站更新</small></span><span class="setting-chevron">›</span></summary><div class="setting-content"><div class="actions">${btn('檢查網站更新','update','','primary')}${btn('列印目前頁面','print')}</div><p>iPhone：Safari → 分享 → 加入主畫面。Android／Chrome：瀏覽器選單 → 安裝應用程式（依裝置支援）。</p><p class="muted mini">DB API V${C.DB_API_VERSION} · Data Schema ${C.DATA_SCHEMA_VERSION} · Sync 1 · Media 1。外部地圖需網路。</p></div></details></div><div class="settings-bottom">TravelBook 旅伴 · V${C.VERSION}</div></div>`}
 function more(){const groups=[['旅程規劃',['library','ontrip','mapstudio','travel','places','tasks']],['旅行實用工具',['assistant','tools']],['帳號與資料',['cloud','settings']]],descs={library:'切換、建立與複製',ontrip:'今日行程與下一站',mapstudio:'景點位置及路線',travel:'航班、住宿、租車',places:'想去的地方與投票',tasks:'行前準備進度',assistant:'行李、照片、消費分析',tools:'離線小冊、天氣與文件',cloud:'登入、邀請及同步',settings:'成員、備份、更新'};return page('更多功能','')+`<div class="more-groups">${groups.map(([title,keys])=>`<section class="more-list"><h2>${title}</h2><div class="menu-surface">${keys.map(k=>{const [,i,t]=tabs.find(x=>x[0]===k);return `<button class="menu-row" data-tab="${k}"><span class="tool-icon">${svgIcon(k)}</span><span class="menu-copy"><b>${t}</b><small>${descs[k]}</small></span><span aria-hidden="true">›</span></button>`}).join('')}</div></section>`).join('')}</div>`}
 
 // UI for poster.js. Keep the active day in the planner independent of the preview.
@@ -460,7 +569,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  if(a==='open-current'){setTab('home');return}
  if(a==='open-local'){chooseLocal(id);return}
  if(a==='pick-template'){setTab('templates');return}
- if(a==='add-demo'||a==='reset'){if(cloud.draft){notify('請先處理未儲存的雲端草稿。');return}if(createLocal(C.demoSeed())){setTab('home');notify('已另存濟州島示範旅程')}return}
+ if(a==='add-demo'||a==='reset'){await openOrCreateDemo();return}
+ if(a==='remove-local-demo'){removeLocalDemo(id);return}
+ if(a==='clean-local-demos'){removeLocalDemo('',true);return}
  if(a==='trip-template'||a==='new-trip'){
   if(cloud.busy||cloud.locked||cloud.draft){notify('請先確認同步及草稿狀態。');return}
   editor('new-trip','',a==='trip-template'?C.tripTemplate(id,localDate()):{});return
@@ -471,13 +582,27 @@ document.addEventListener('input',e=>{if(['add-area','add-keyword'].includes(e.t
 $('#import-file').addEventListener('change',async e=>{const f=e.target.files[0],mode=cloud.id,rev=cloud.revision,book=localBook;e.target.value='';if(!f||!cloudWritable()||mode&&cloud.role!=='admin')return;try{if(f.size>10*1024*1024)throw Error('備份超過 10 MB');const n=C.upgrade(JSON.parse(await f.text()));if(mode!==cloud.id||book!==localBook||rev!==cloud.revision||!cloudWritable()||mode&&cloud.role!=='admin')throw Error('旅程或版本已改變，請重新匯入');if(!mode){if(createLocal(n)){setTab('home');notify('已匯入為新的本機旅程')}return}if(confirm('匯入會取代目前雲端旅程的內容，所有成員都會受影響。確定？')){if(!blocked)backup();if(await commit(n,{recover:true}))notify('已匯入備份')}}catch(err){notify('匯入失敗：'+err.message)}});
 window.addEventListener('online',render);
 function rememberVisibleBook(){
- if(hasOpenBook()&&!TBCloud.recoveryState?.()&&!inviteToken)rememberTrip(cloudActive()?'cloud':'local',cloud.id||localBook);
+ if(hasOpenBook()&&!TBCloud.recoveryState?.()&&!inviteToken&&(cloudActive()||C.localIds(localStorage).includes(localBook)))rememberTrip(cloudActive()?'cloud':'local',cloud.id||localBook);
 }
 window.addEventListener('pagehide',rememberVisibleBook);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberVisibleBook();});
-window.addEventListener('offline',render);window.addEventListener('storage',e=>{if((e.key===C.localBookKey(localBook)||e.key===localSelfKey()||e.key===null)&&!editing&&!mediaSession&&!mediaWorking&&!cloudActive()){const r=C.load(localStorage,localBook);state=r.data;initial=r;blocked=!!r.error;render()}});
-function refreshLocalSnapshot(){if(cloudActive()||editing||mediaSession||mediaWorking||cloud.busy)return;const r=C.load(localStorage,localBook);if(r.raw!==initial.raw||r.error!==initial.error){initial=r;state=r.data;blocked=!!r.error;render()}}
-window.addEventListener('focus',refreshLocalSnapshot);$('#dialog').addEventListener('close',()=>{editing=null;refreshLocalSnapshot();scheduleSmartRoad()});$('#media-dialog').addEventListener('close',scheduleSmartRoad);window.addEventListener('focus',()=>{if(hasOpenBook()){scheduleSmartRoad();hydrateCoverWeather()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hasOpenBook()){scheduleSmartRoad();hydrateCoverWeather()}});render();cloudInit();if('serviceWorker'in navigator&&location.protocol!=='file:'){let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(waitingWorker&&!refreshing){if(editing||mediaSession||mediaWorking||cloud.busy){notify('新版已啟用，請先保留草稿，再重新開啟網站。');return}refreshing=true;location.reload()}});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{if(r.waiting)waitingWorker=r.waiting;r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)notify('新版已下載，請到設定檢查網站更新')})})}).catch(()=>notify('離線快取無法啟用'))}
+window.addEventListener('offline',render);
+window.addEventListener('storage',e=>{
+ if(e.key===null||e.key===C.localBookKey(localBook)||e.key===localSelfKey()){
+  refreshLocalSnapshot(true);
+ }else if((e.key===C.KEY||e.key?.startsWith(C.BOOK_PREFIX))&&!editing&&!mediaSession&&!mediaWorking&&!cloud.busy){
+  if(['library','templates','settings'].includes(tab))render();
+  else if($('#trip-menu')?.hidden===false)fillSwitcher();
+ }
+});
+function refreshLocalSnapshot(force=false){
+ if(editing||mediaSession||mediaWorking||cloud.busy||restoring)return;
+ const r=C.load(localStorage,localBook);
+ if(initial.raw!=null&&r.raw===null&&!r.error){afterLocalRemoval();return}
+ if(cloudActive()||resumeTarget||cloud.locked){if(force===true&&tab==='library')render();return}
+ if(force===true||r.raw!==initial.raw||r.error!==initial.error){initial=r;state=r.data;blocked=!!r.error;render()}
+}
+window.addEventListener('focus',()=>refreshLocalSnapshot());$('#dialog').addEventListener('close',()=>{editing=null;refreshLocalSnapshot();scheduleSmartRoad()});$('#media-dialog').addEventListener('close',scheduleSmartRoad);window.addEventListener('focus',()=>{if(hasOpenBook()){scheduleSmartRoad();hydrateCoverWeather()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hasOpenBook()){scheduleSmartRoad();hydrateCoverWeather()}});render();cloudInit();if('serviceWorker'in navigator&&location.protocol!=='file:'){let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(waitingWorker&&!refreshing){if(editing||mediaSession||mediaWorking||cloud.busy){notify('新版已啟用，請先保留草稿，再重新開啟網站。');return}refreshing=true;location.reload()}});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{if(r.waiting)waitingWorker=r.waiting;r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)notify('新版已下載，請到設定檢查網站更新')})})}).catch(()=>notify('離線快取無法啟用'))}
 
 function creationChoices(){
  return `<div class="book-choices">
@@ -486,10 +611,11 @@ function creationChoices(){
  </div>`;
 }
 function tripTemplates(){
+ const demos=demoBooks();
  const choices=[['family','家庭自由行','5 天 · 家庭準備清單'],['japan','日本自由行','4 天 · JPY'],['korea','韓國自由行','5 天 · KRW'],['weekend','國內小旅行','2 天 · TWD']];
  return page('以範本建立','選擇範本後，可先修改日期、人數與幣別。',go('返回','library'))+
  `<div class="library-grid">${choices.map(([id,t,d])=>`<button class="card template-card" data-action="trip-template" data-id="${id}"><span>${svgIcon('travel')}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>
- <div class="card sample-book"><div><b>濟州島示範旅程</b><p class="mini muted">含 5 天行程、記帳與行前準備，另存為一趟本機旅程。</p></div>${btn('建立本機 Demo','add-demo')}</div>`;
+ <div class="card sample-book"><div><b>濟州島示範旅程</b><p class="mini muted">${demos.length?'本機已有示範旅程，開啟後可接續使用。可在「我的旅程」移除。':'含 5 天行程、記帳與行前準備，儲存在這台裝置。'}</p></div><div class="actions">${demoActions(false,demos)}</div></div>`;
 }
 function welcomePage(){
  return `<section class="book-welcome">

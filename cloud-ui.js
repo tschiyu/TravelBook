@@ -14,7 +14,7 @@ function cloudError(e){const s=e.message||String(e);
  if(s.includes('TB_CLIENT_UPDATE')||s.includes('TB_UNKNOWN_ACTION'))return '雲端版本不相容：請確認最新 GitHub Actions Migration 成功並更新所有裝置。';if(s.includes('TB_CONFLICT'))return '其他成員已更新資料，請先下載未儲存草稿（如有），關閉表單並重新同步，再修改。';if(s.includes('TB_FORBIDDEN'))return '已無此旅程的存取／編輯權限。';if(s.includes('TB_INVITE_EMAIL'))return '請用邀請指定且已驗證的 Email 登入。';if(s.includes('TB_INVITE_INVALID'))return '邀請已過期、撤銷、使用過或無效。';if(s.includes('TB_FILES_REMAIN'))return '仍有私人附件：先還原旅程，再從旅遊工具移除附件，之後移入回收筒才能永久刪除。';if(s.includes('TB_HISTORY_LEGACY'))return '此歷史版本為舊格式，請先下載 JSON，透過設定匯入（管理者）。';if(s.includes('TB_HISTORY_MISSING'))return '該歷史版本已超出保留範圍。';if(s.includes('TB_INVALID_DATA'))return '雲端拒絕資料格式或超過 2 MB。';return s}
 // Viewer-specific names are derived at render time. Never put account fields in the trip JSON.
 const SELF_KEY='travelbook.local-traveler.v1';
-function localSelfKey(){return localBook==='first'?SELF_KEY:SELF_KEY+'.'+localBook;}
+function localSelfKey(id=localBook){return id==='first'?SELF_KEY:SELF_KEY+'.'+id;}
 function localTraveler(){
  try{return localStorage.getItem(localSelfKey())||''}catch{return ''}
 }

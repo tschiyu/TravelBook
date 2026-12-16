@@ -1,5 +1,5 @@
 (function(root){'use strict';
-const VERSION='3.0.0', DB_API_VERSION=1, DATA_SCHEMA_VERSION=2, KEY='travelbook.jeju2027.v1', DAYS=['2027-04-28','2027-04-29','2027-04-30','2027-05-01','2027-05-02'], AREAS=['濟州市・機場周邊','濟州西部（暫定）','濟州東部（暫定）','西歸浦及南部（暫定）','濟州市・返程'], CATEGORIES=['機票','住宿','租車','餐飲','門票','購物','交通','其他'];
+const VERSION='3.0.1', DB_API_VERSION=1, DATA_SCHEMA_VERSION=2, KEY='travelbook.jeju2027.v1', DAYS=['2027-04-28','2027-04-29','2027-04-30','2027-05-01','2027-05-02'], AREAS=['濟州市・機場周邊','濟州西部（暫定）','濟州東部（暫定）','西歸浦及南部（暫定）','濟州市・返程'], CATEGORIES=['機票','住宿','租車','餐飲','門票','購物','交通','其他'];
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);const clone=x=>JSON.parse(JSON.stringify(x));
 function seed(){const members=Array.from({length:8},(_,i)=>({id:'m'+(i+1),name:i===7?'小朋友':`成人 ${i+1}`,adult:i!==7,family:''}));const rows=[
 [0,'07:00','台中國際機場出發','','航班 IT632','已排定'],[0,'10:00','抵達濟州國際機場','제주국제공항','入境、領取行李','已排定'],[0,'','租車取車','','九人座及行李空間待確認'],[0,'','梨湖紅白馬燈塔','이호테우해수욕장','海岸拍照；實際停車位置待確認'],[0,'','道頭洞彩虹海岸道路','도두동 무지개해안도로','海岸拍照'],[0,'','住宿 Check-in','','Summer’s home（待確認）'],[1,'','涯月海岸','애월해안도로','散步、咖啡廳'],[1,'','挾才海水浴場','협재해수욕장','親子景點'],[1,'','午餐及購物','','共同規劃'],[2,'','城山日出峰','성산일출봉','自然景點'],[2,'','涉地可支','섭지코지','海岸景點'],[2,'','美食及伴手禮','','共同規劃'],[3,'','自然景點','','共同規劃'],[3,'','親子景點','','共同規劃'],[3,'','市場購物','','伴手禮候選'],[4,'','HARIBO 相關景點','하리보 제주','確切地點及營業資訊待確認'],[4,'','最後採買','','伴手禮'],[4,'','租車還車','','預留機場報到時間'],[4,'20:15','濟州國際機場出發','제주국제공항','航班 IT633','已排定'],[4,'21:30','抵達台中','','旅程結束','已排定']];
@@ -85,12 +85,29 @@ function localRecent(store){
  }catch{}
  return localIds(store)[0]||'first';
 }
+// V3.0 saved examples as ordinary books. A title alone isn't evidence of origin.
+// Copies made by the trip editor do not inherit the sample bookings or expenses.
+function legacyDemo(s){
+ const includes=(rows,re)=>Array.isArray(rows)&&rows.some(row=>re.test(row?.id));
+ return (s?.trip?.subtitle==='濟州島五天四夜自駕｜官方地點資料・示範行程'||s?.trip?.title==='JEJU 2027 · DEMO')&&
+  includes(s.events,/^demo-e\d+$/)&&
+  [includes(s.expenses,/^demo-x\d+$/),includes(s.hotels,/^demo-h0$/),
+   includes(s.flights,/^demo-(out|back)$/),includes(s.cars,/^demo-car$/)].filter(Boolean).length>=2;
+}
+let demoReference;
+function localDemoKind(id,s){
+ if(!bookIdOK(id)||id.startsWith('book-')||(!id.startsWith('demo-')&&!legacyDemo(s)))return '';
+ try{validate(s)}catch{return ''}
+ // Strict equality apart from the timestamp. Keep even small or unknown changes out of bulk cleanup.
+ demoReference??=JSON.stringify({...normalizePrep(demoSeed()),updated:''});
+ return JSON.stringify({...s,updated:''})===demoReference?'original':'changed';
+}
 function localCatalogue(store){
  return localIds(store).map(id=>{
   try{
-   const {trip,updated}=JSON.parse(store.getItem(localBookKey(id)));
+   const data=JSON.parse(store.getItem(localBookKey(id))),{trip,updated}=data;
    if(!trip||typeof trip.title!=='string')throw Error('format');
-   return {id,title:trip.title,start:trip.start||'',end:trip.end||'',updated,archived:!!trip.archived};
+   return {id,demo:localDemoKind(id,data),title:trip.title,start:trip.start||'',end:trip.end||'',updated,archived:!!trip.archived};
   }catch{return {id,title:'本機資料需要修復',error:true}}
  }).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
 }
@@ -304,4 +321,4 @@ function setPrepDone(s,id,owner,done){const t=s.tasks.find(x=>x.id===id);if(!t)t
 function favoriteFor(s,e){const places=s.places||[],linked=places.find(p=>p.id===e.sourcePlace);if(linked)return linked;const name=x=>String(x.title||'').trim().toLocaleLowerCase(),address=x=>String(x.address||'').trim().toLocaleLowerCase();const matches=places.filter(p=>name(p)===name(e)&&(coords(p)&&coords(e)?Math.abs(Number(p.lat)-Number(e.lat))<.0001&&Math.abs(Number(p.lng)-Number(e.lng))<.0001:address(p)&&address(p)===address(e)||!coords(p)&&!coords(e)&&!address(p)&&!address(e)));return matches.length===1?matches[0]:null;}
 function addFavorite(s,id){const e=s.events.find(x=>x.id===id);if(!e)throw Error('找不到行程');s.places??=[];let p=favoriteFor(s,e);if(!p){p={id:uid(),votes:[]};for(const k of ['title','korean','address','map','lat','lng','note','category','duration','photo','hours','admission','parking','tips','official','dmUrl'])p[k]=String(e[k]??'');s.places.push(p);}e.sourcePlace=p.id;return p.id;}
 function removeFavorite(s,id){if(!(s.places||[]).some(p=>p.id===id))return false;const linked=s.events.filter(e=>e.sourcePlace===id);for(const e of linked)e.sourcePlace='';for(const x of s.shopping)if(x.place===id)x.place='';unlinkTarget(s,'place',id);s.places=s.places.filter(p=>p.id!==id);return true;}
-const api={addressHint,savedPlaces,parsePlaceInput,placeSearchLinks,extraPlaceTerms,localBookKey,localIds,localRecent,localCatalogue,blankState,LAST_LOCAL,BOOK_PREFIX,favoriteFor,addFavorite,removeFavorite,shopTwd,prepRows,normalizePrep,setPrepDone,placeSearchArea,placeSearchTerms,searchRegion,wikiPlaceTerms,addMemberPrep,prepProgress,photonCandidates,photonURL,deletePlannerStop,pickerCandidates,pendingRoadLegs,wikiCandidates,tripTemplate,applyTripTemplate,DM_AUDIENCES,locationDM,dmAudience,demoSeed,mapStudioModel,recommendPlaces,coordinatePair,roadFingerprint,verifiedRoad,decodeRoad,ROAD_MODES,airDistance,roadPlan,roadDirections,memberRemovalInfo,removeMember,VERSION,DB_API_VERSION,DATA_SCHEMA_VERSION,KEY,DAYS,AREAS,CATEGORIES,CURRENCIES,CURRENCY_SYMBOLS,currencyLabel,formatMoney,days,coords,newTrip,copyTrip,memberUsed,activeMembers,syncLegacy,uid,clone,seed,validate,upgrade,load,save,twd,summary,shares,families,receiptLink,settlementCsv,safeMap,mapLinks,removeEvent,moveEvent,reorderEvent,routeSummary,csv,luggageStatus,travelAnalysis,unlinkTarget,mediaFor,mediaTarget,removeMedia,MEDIA_NAME,MEDIA_DATA};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TB=api;})(globalThis);
+const api={addressHint,savedPlaces,parsePlaceInput,placeSearchLinks,extraPlaceTerms,localBookKey,localIds,localRecent,localCatalogue,localDemoKind,legacyDemo,blankState,LAST_LOCAL,BOOK_PREFIX,favoriteFor,addFavorite,removeFavorite,shopTwd,prepRows,normalizePrep,setPrepDone,placeSearchArea,placeSearchTerms,searchRegion,wikiPlaceTerms,addMemberPrep,prepProgress,photonCandidates,photonURL,deletePlannerStop,pickerCandidates,pendingRoadLegs,wikiCandidates,tripTemplate,applyTripTemplate,DM_AUDIENCES,locationDM,dmAudience,demoSeed,mapStudioModel,recommendPlaces,coordinatePair,roadFingerprint,verifiedRoad,decodeRoad,ROAD_MODES,airDistance,roadPlan,roadDirections,memberRemovalInfo,removeMember,VERSION,DB_API_VERSION,DATA_SCHEMA_VERSION,KEY,DAYS,AREAS,CATEGORIES,CURRENCIES,CURRENCY_SYMBOLS,currencyLabel,formatMoney,days,coords,newTrip,copyTrip,memberUsed,activeMembers,syncLegacy,uid,clone,seed,validate,upgrade,load,save,twd,summary,shares,families,receiptLink,settlementCsv,safeMap,mapLinks,removeEvent,moveEvent,reorderEvent,routeSummary,csv,luggageStatus,travelAnalysis,unlinkTarget,mediaFor,mediaTarget,removeMedia,MEDIA_NAME,MEDIA_DATA};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TB=api;})(globalThis);

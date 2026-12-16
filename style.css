@@ -493,3 +493,17 @@ body.without-book .top .topright #trip-save,body.without-book .top .topright #qu
 .geo-picker .geo-hit b{display:block;font-size:1rem;overflow-wrap:anywhere}
 .geo-picker .lookup-links{padding:9px 10px;gap:6px}
 .pick-row button.pick-target{white-space:normal}
+
+/* Keep the destructive action separate from the tap target that opens a book. */
+.shelf-list .demo-row{gap:8px}
+.shelf-list .demo-row>.danger{flex:none;margin-right:6px;min-height:44px;padding:8px 11px;font-size:.88rem}
+.demo-clean{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px;margin:4px 5px 12px;padding:12px;border-radius:12px;background:var(--soft);color:var(--muted);font-size:.88rem;line-height:1.55}
+.demo-clean>button{font-size:.9rem;min-height:44px}
+.sample-book>.actions{flex-wrap:wrap;margin:0}
+@media(max-width:520px){
+ .shelf-list .demo-row{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:6px;border-bottom:1px solid var(--line)}
+ .shelf-list .demo-row>.danger{justify-self:end;margin-top:0}
+ .demo-clean>button{width:100%}
+ .sample-book>.actions{width:100%}
+ .sample-book>.actions>button{flex:1 1 135px}
+}

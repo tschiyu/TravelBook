@@ -45,7 +45,7 @@ switch(body.op){
  }
 }
 async function boot(ls,online=true,ss=new Storage()){
- const nodes=new Map(),listeners={};
+ const nodes=new Map(),listeners={},clicks=[];
  function el(selector){
   if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',textContent:'',style:{},hidden:true,dataset:{},value:'',
    setAttribute(k,v){this[k]=v},addEventListener(){},focus(){},close(){},showModal(){},querySelector:s=>el(selector+' '+s),querySelectorAll:()=>[]});
@@ -53,7 +53,7 @@ async function boot(ls,online=true,ss=new Storage()){
  }
  const c={TB,TRAVELBOOK_CLOUD:{url,key:'sb_publishable_dummy'},sessionStorage:ss,localStorage:ls,fetch,URL,URLSearchParams,atob,AbortSignal,AbortController,
   location:{hash:'',pathname:'/TravelBook/',search:'',origin:'https://example.test'},history:{replaceState(){}},navigator:{onLine:online,locks:{request:(name,fn)=>fn()}},
-  document:{querySelector:el,querySelectorAll:()=>[],addEventListener(){}},scrollTo(){},confirm:()=>true,crypto:globalThis.crypto,
+  document:{querySelector:el,querySelectorAll:()=>[],addEventListener(k,fn){if(k==='click')clicks.push(fn)}},scrollTo(){},confirm:()=>true,crypto:globalThis.crypto,
   addEventListener:(event,fn)=>(listeners[event]??=[]).push(fn),setTimeout(){},clearTimeout(){},setInterval(){},console,Date,Intl};
  c.window=c;vm.createContext(c);
  const run=src=>vm.runInContext(src,c);
@@ -62,7 +62,11 @@ async function boot(ls,online=true,ss=new Storage()){
   vm.runInContext(src,c,{filename:name});
  }
  a.ok(c.started);await c.started;
- return {c,run,el,fire:(key,arg={})=>(listeners[key]||[]).forEach(f=>f(arg))};
+ const click=async(action,id='')=>{
+  const target={dataset:{action,id},closest:s=>s==='button[data-action],button[data-tab]'?target:null};
+  for(const fn of clicks)await fn({target,preventDefault(){}});
+ };
+ return {c,run,el,click,fire:(key,arg={})=>(listeners[key]||[]).forEach(f=>f(arg))};
 }
 function expire(ls){const s=JSON.parse(ls.getItem(auth));s.expires_at=1;ls.setItem(auth,JSON.stringify(s));}
 async function test(){
@@ -131,9 +135,106 @@ async function test(){
  const denied=new Storage();denied.setItem=()=>{throw Error('Quota')};const transient=await boot(denied);
  await transient.c.TBCloud.login('A@example.test','abc');a.equal(transient.c.TBCloud.persistent(),false);
  await searchTest(first);
- console.log('PASS: V3.0.0 empty launch, switch, save, resume, identity, session and place search (mock REST).');
+ await localDemoTest();
+ console.log('PASS: V3.0.1 empty launch, switch, save, resume, identity, session and place search (mock REST).');
 }
 
+async function localDemoTest(){
+ // First run, no network, two quick presses, cancel, and removal of the last book.
+ const ls=new Storage(),one=await boot(ls,false);
+ const main=o=>o.el('#main').innerHTML;
+ one.run("setTab('templates')");a.match(main(one),/建立本機 Demo/);
+ await Promise.all([one.click('add-demo'),one.click('add-demo')]);
+ const id=one.run('localBook');
+ a.match(id,/^demo-/);a.deepEqual(TB.localIds(ls),[id]);
+ a.equal(TB.localCatalogue(ls)[0].demo,'original');
+ one.run("setTab('templates')");a.match(main(one),/開啟本機 Demo/);
+ one.run("setTab('settings')");a.match(main(one),/移除本機 Demo/);a.doesNotMatch(main(one),/另建本機 Demo/);
+ one.run("setTab('library');toggleSwitcher()");
+ a.match(main(one),/移除 Demo/);a.doesNotMatch(one.el('#trip-menu').innerHTML,/remove-local-demo/);
+ const before=[...ls.items];
+ one.c.confirm=msg=>{a.match(msg,/JEJU 2027/);return false};
+ await one.click('remove-local-demo',id);a.deepEqual([...ls.items],before);
+ // Changing title and subtitle must not detach a new Demo from its origin.
+ a.equal(await one.run("mutate(n=>{n.trip.title='自己修改';n.trip.subtitle='自訂';})"),true);
+ a.equal(TB.localCatalogue(ls)[0].demo,'changed');
+ await one.click('add-demo');a.equal(one.run("state.trip.title"),'自己修改');
+ const selfKey=one.run('localSelfKey()'),road='travelbook.auto-road.v1:'+one.run('smartRoadKey()');
+ ls.setItem(selfKey,'m2');ls.setItem(road,'no');
+ const sibling=await boot(ls,false);
+ one.c.confirm=msg=>{a.match(msg,/自己修改/);a.match(msg,/匯出 JSON/);return true};
+ await one.click('remove-local-demo',id);
+ a.deepEqual(TB.localIds(ls),[]);a.equal(ls.getItem(TB.LAST_LOCAL),null);
+ a.equal(ls.getItem(selfKey),null);a.equal(ls.getItem(road),null);
+ a.match(main(one),/下一站/);a.equal(one.run('hasOpenBook()'),false);a.ok(one.el('#trip-save').disabled);
+ sibling.fire('pagehide');a.equal(ls.getItem(TB.LAST_LOCAL),null);
+ sibling.fire('storage',{key:TB.localBookKey(id)});a.match(main(sibling),/下一站/);
+ a.equal((await boot(ls)).run('hasOpenBook()'),false);
+ // Browsers without Web Locks still reuse existing copies. A storage error must not report success.
+ delete one.c.navigator.locks;
+ await one.click('add-demo');await one.click('add-demo');a.equal(TB.localIds(ls).length,1);
+ const newId=one.run('localBook');a.notEqual(id,newId);one.c.confirm=()=>true;
+ const drop=ls.removeItem;ls.removeItem=()=>{throw Error('Storage disabled')};
+ await one.click('remove-local-demo',newId);a.equal(TB.localIds(ls).length,1);
+ a.match(one.el('#toast').textContent,/無法移除/);ls.removeItem=drop;
+ await one.click('remove-local-demo',newId);a.equal(TB.localIds(ls).length,0);
+ // Old IDs. The current original wins even if a more recent unedited copy exists.
+ const old=new Storage();
+ const oldBook=(key,day,edit)=>{const s=TB.demoSeed();s.updated='2026-12-'+day+'T15:00:00Z';edit?.(s);TB.save(old,s,key)};
+ oldBook('first',10);oldBook('other',11);oldBook('extra',12);
+ oldBook('edited',13,s=>{s.expenses[0].title='保留我的帳務'});
+ TB.save(old,trip('JEJU 2027 · DEMO'),'normal');
+ TB.save(old,TB.copyTrip(TB.demoSeed(),'JEJU 2027 · DEMO'),'copied');
+ old.setItem(TB.localBookKey('bad'),'{');
+ const tripRaw=key=>old.getItem(TB.localBookKey(key));
+ const preserved=['edited','normal','copied','bad'].map(tripRaw);
+ old.setItem(TB.LAST_LOCAL,'first');
+ const oldApp=await boot(old);
+ oldApp.run("setTab('library')");
+ a.equal((main(oldApp).match(/data-action="remove-local-demo"/g)||[]).length,4);
+ a.match(main(oldApp),/清理重複 Demo（2）/);a.match(main(oldApp),/已修改/);
+ oldApp.c.confirm=()=>false;await oldApp.click('clean-local-demos');a.equal(TB.localIds(old).length,7);
+ // Changing the intended keeper during confirmation cancels the whole cleanup.
+ oldApp.c.confirm=()=>{oldBook('first',15,s=>s.trip.title='Changed in another tab');return true};
+ await oldApp.click('clean-local-demos');a.equal(TB.localIds(old).length,7);
+ oldBook('first',10);oldApp.fire('storage',{key:TB.KEY});
+ oldApp.c.confirm=()=>true;await oldApp.click('clean-local-demos');
+ a.equal(TB.localIds(old).length,5);a.ok(tripRaw('first'));a.equal(tripRaw('other'),null);a.equal(tripRaw('extra'),null);
+ a.doesNotMatch(main(oldApp),/清理重複 Demo/);
+ for(const key of ['normal','copied','bad','does-not-exist','../first'])await oldApp.click('remove-local-demo',key);
+ a.deepEqual(['edited','normal','copied','bad'].map(tripRaw),preserved);
+ // An update in another tab while confirmation is displayed must win.
+ oldApp.c.confirm=()=>{oldBook('edited',14,s=>s.trip.title='剛變更');return true};
+ await oldApp.click('remove-local-demo','edited');a.equal(TB.load(old,'edited').data.trip.title,'剛變更');
+ oldApp.c.confirm=()=>true;
+ await oldApp.click('remove-local-demo','first');a.equal(tripRaw('first'),null);
+ a.equal(oldApp.run('localBook'),'normal');
+ oldApp.run("setTab('settings')");a.match(main(oldApp),/管理 Demo（1）/);
+ a.equal((await boot(old)).run('localBook'),'normal');
+ const count=TB.localIds(old).length;
+ await oldApp.click('add-demo');a.equal(oldApp.run('localBook'),'edited');a.equal(TB.localIds(old).length,count);
+ // A JSON backup restored by the user is an independent ordinary book, even if it is an exact copy.
+ oldApp.run('createLocal(C.demoSeed())');const imported=oldApp.run('localBook');
+ a.match(imported,/^book-/);a.equal(TB.localCatalogue(old).find(t=>t.id===imported).demo,'');
+ await oldApp.click('remove-local-demo',imported);a.ok(tripRaw(imported));
+ oldApp.run("chooseLocal('normal')");await oldApp.click('remove-local-demo','edited');
+ a.equal(oldApp.run('localBook'),'normal');a.equal(tripRaw('edited'),null);
+ // With a shared book on screen, a local cleanup must not touch login, draft, cloud save or active target.
+ const cloudLs=new Storage(),online=await boot(cloudLs);
+ await online.click('add-demo');const local=online.run('localBook');
+ await online.run("TBCloud.login('A@example.test','test');");
+ await online.run("cloudOpen('jeju-cloud')");online.run("setTab('library')");
+ const scoped=online.run('selectionKey()'),authRaw=cloudLs.getItem(auth),prior=cloudLs.getItem(scoped);
+ const other='travelbook.resume.v3.p.B';
+ cloudLs.setItem(other,JSON.stringify({kind:'local',id:local}));
+ const shared=online.run('JSON.stringify(state)'),saveCount=saves;
+ await online.click('remove-local-demo',local);
+ a.equal(online.run('cloud.id'),remote.id);a.equal(online.run('JSON.stringify(state)'),shared);
+ a.equal(saves,saveCount);a.equal(cloudLs.getItem(auth),authRaw);a.equal(cloudLs.getItem(scoped),prior);
+ a.equal(cloudLs.getItem(other),null);a.deepEqual(TB.localIds(cloudLs),[]);
+ a.equal((await boot(cloudLs)).run('cloud.id'),remote.id);
+ console.log('PASS: V3.0.1 local demo reuse, single delete, clean duplicates, legacy data, cancel, modified data, stale tabs, local and cloud isolation.');
+}
 async function searchTest({run,el,c}){
  const lat='33.4948988',lng='126.4893983';
  for(const query of ["Summer's House",'Summer’s House','Summers House','14-14, Sinseongmaeul-gil, 濟州市, 濟州','제주특별자치도 제주시 신성마을길 14-14']){

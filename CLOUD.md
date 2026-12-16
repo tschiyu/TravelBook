@@ -1,8 +1,10 @@
 # TravelBook｜雲端設定及驗收
 
-適用 V3.0.0。使用者教學見 [README](README.md)，更新見 [DEPLOYMENT](DEPLOYMENT.md)。
+適用 V3.0.1。使用者教學見 [README](README.md)，更新見 [DEPLOYMENT](DEPLOYMENT.md)。
 
-## V3.0.0 登入與開啟旅程
+## V3.0.1 登入與開啟旅程
+
+本機 Demo 的移除與重複清理僅使用目前裝置的瀏覽器儲存空間。此操作不呼叫雲端刪除，也不會登出或改動雲端旅程的版本。
 
 從 V2.1.0 升級無新增資料庫變更。沿用原有七份 Migration 和相同的 Supabase 專案。搜尋功能也不需要新增任何金鑰。
 

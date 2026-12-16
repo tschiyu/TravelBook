@@ -43,6 +43,28 @@ def test_window(browser,width):
     assert not page.locator('#trip-save').is_visible()
     assert page.evaluate("localStorage.getItem(TB.KEY)") is None
     check_page(page)
+    # Local Demo opens once, survives cancellation, and can be removed from the shelf.
+    page.locator('#main [data-action="pick-template"]').click()
+    page.locator('#main [data-action="add-demo"]').click()
+    page.locator('.hero').wait_for()
+    for _ in range(2):
+        page.locator('#trip-switch').click()
+        page.locator('#trip-menu [data-action="pick-template"]').click()
+        page.get_by_role('button',name='開啟本機 Demo',exact=True).click()
+        page.locator('.hero').wait_for()
+        assert page.evaluate("TB.localIds(localStorage).length") == 1
+    page.locator('#trip-switch').click()
+    page.locator('#trip-menu [data-tab="library"]').click()
+    drop=page.locator('#main [data-action="remove-local-demo"]')
+    assert drop.count()==1
+    check_page(page)
+    page.once('dialog',lambda dlg:dlg.dismiss())
+    drop.click()
+    assert page.evaluate("TB.localIds(localStorage).length")==1
+    page.once('dialog',lambda dlg:dlg.accept())
+    drop.click()
+    page.locator('.book-welcome').wait_for()
+    assert page.evaluate("TB.localIds(localStorage).length")==0
     page.locator('#main [data-action="new-trip"]').click()
     first='第一趟旅程 · 測試很長的旅程名稱自動縮排與恢復'
     page.locator('#editor [name="title"]').fill(first)
