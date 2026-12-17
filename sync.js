@@ -2,12 +2,13 @@
 (function(root){'use strict';
 const missing=Symbol('missing'), obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x), keys=x=>Object.keys(x), own=(x,k)=>Object.hasOwn(x,k)?x[k]:missing;
 function equal(a,b){if(a===b)return true;if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>equal(x,b[i]));if(obj(a)&&obj(b))return keys(a).length===keys(b).length&&keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));return false;}
-const collections=new Set(['members','events','expenses','shopping','tasks','places','repayments','flights','hotels','cars','packing','luggage','fileLinks','media']);
-const atomic=new Set(['members','expenses','repayments','shopping','luggage','fileLinks','media']);
+const collections=new Set(['members','events','expenses','shopping','tasks','places','repayments','flights','hotels','cars','packing','luggage','fileLinks','media','emergencyContacts']);
+const atomic=new Set(['members','expenses','repayments','shopping','luggage','fileLinks','media','emergencyContacts']);
 const records=a=>Array.isArray(a)&&a.every(x=>obj(x)&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length;
 function merge(base,local,remote){
  // Shared-task completion is derived from per-member booleans; normalize legacy rows only when needed.
  const versions=[base,local,remote].map(x=>JSON.parse(JSON.stringify(x)));[base,local,remote]=versions;
+ if(versions.some(v=>v.emergencyContacts))for(const v of versions)v.emergencyContacts??=[];
  const sharedIds=new Set(versions.flatMap(x=>(x.tasks||[]).filter(t=>!t.owner&&obj(t.memberDone)).map(t=>t.id)));
  for(const x of versions)for(const t of x.tasks||[])if(!t.owner&&sharedIds.has(t.id)){t.memberDone=Object.fromEntries((x.members||[]).map(m=>[m.id,t.memberDone===undefined?!!t.done:t.memberDone[m.id]===true]));t.done=false;}
  const conflicts=[];function fail(path){conflicts.push(path.join('.')||'旅程');return remote;}

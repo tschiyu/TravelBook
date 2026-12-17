@@ -28,8 +28,8 @@ with sync_playwright() as p:
         assert '05-02' in page.locator('.travel-focus').inner_text()
         assert page.evaluate("(()=>{const a=document.querySelector('.travel-day-select .active').getBoundingClientRect(),b=document.querySelector('.travel-day-select').getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1})()")
         if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V1.5.4_ontrip.png'))
-        page.evaluate("setTab('tasks')");before=page.evaluate('state.tasks.length');page.locator('[data-action=prep-template][data-id=all]').click();page.wait_for_function(f'state.tasks.length==={before}+64')
-        page.locator('[data-action=prep-template][data-id=all]').click();assert page.evaluate(f'state.tasks.length==={before}+64')
+        page.evaluate("setTab('tasks')");page.evaluate("state.tasks=[];render()");before=page.evaluate('state.tasks.length');page.locator('[data-action=prep-template][data-id=all]').click();page.wait_for_function(f'state.tasks.length==={before}+8')
+        page.locator('[data-action=prep-template][data-id=all]').click();assert page.evaluate(f'state.tasks.length==={before}+8')
         page.locator('.prep-person').nth(1).click();page.locator('[data-task]').first.check();assert page.evaluate('C.prepProgress(state,C.activeMembers(state)[0].id).done===1');page.locator('.prep-person').nth(2).click();assert page.evaluate('C.prepProgress(state,C.activeMembers(state)[1].id).done===0');assert page.locator('[data-task]:checked').count()==0
         if OUT and width==390:
             page.locator('#toast').evaluate("el=>el.style.display='none'");page.screenshot(path=str(OUT/'TravelBook_V1.5.4_prep.png'))

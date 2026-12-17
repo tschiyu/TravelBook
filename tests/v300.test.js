@@ -45,17 +45,17 @@ switch(body.op){
  }
 }
 async function boot(ls,online=true,ss=new Storage()){
- const nodes=new Map(),listeners={},clicks=[];
+ const nodes=new Map(),listeners={},clicks=[],changes=[],handlers={};
  function el(selector){
   if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',textContent:'',style:{},hidden:true,dataset:{},value:'',
-   setAttribute(k,v){this[k]=v},addEventListener(){},focus(){},close(){},showModal(){},querySelector:s=>el(selector+' '+s),querySelectorAll:()=>[]});
+   setAttribute(k,v){this[k]=v},addEventListener(k,fn){if(selector==='#editor')handlers[k]=fn},focus(){},close(){},showModal(){},querySelector:s=>el(selector+' '+s),querySelectorAll:()=>[]});
   return nodes.get(selector);
  }
  const c={TB,TRAVELBOOK_CLOUD:{url,key:'sb_publishable_dummy'},sessionStorage:ss,localStorage:ls,fetch,URL,URLSearchParams,atob,AbortSignal,AbortController,
   location:{hash:'',pathname:'/TravelBook/',search:'',origin:'https://example.test'},history:{replaceState(){}},navigator:{onLine:online,locks:{request:(name,fn)=>fn()}},
-  document:{querySelector:el,querySelectorAll:()=>[],addEventListener(k,fn){if(k==='click')clicks.push(fn)}},scrollTo(){},confirm:()=>true,crypto:globalThis.crypto,
+  document:{querySelector:el,querySelectorAll:()=>[],addEventListener(k,fn){if(k==='click')clicks.push(fn);if(k==='change')changes.push(fn)}},scrollTo(){},confirm:()=>true,crypto:globalThis.crypto,
   addEventListener:(event,fn)=>(listeners[event]??=[]).push(fn),setTimeout(){},clearTimeout(){},setInterval(){},console,Date,Intl};
- c.window=c;vm.createContext(c);
+ c.FormData=class {constructor(form){return new Map(Object.entries(form.values))}};c.window=c;vm.createContext(c);
  const run=src=>vm.runInContext(src,c);
  for(const name of ['cloud.js','sync.js','cloud-ui.js','planner.js','tools.js','assistant.js','media.js','app.js']){
   const src=fs.readFileSync(require.resolve('../'+name),'utf8').replace('render();cloudInit();if','render();globalThis.started=cloudInit();if');
@@ -66,7 +66,7 @@ async function boot(ls,online=true,ss=new Storage()){
   const target={dataset:{action,id},closest:s=>s==='button[data-action],button[data-tab]'?target:null};
   for(const fn of clicks)await fn({target,preventDefault(){}});
  };
- return {c,run,el,click,fire:(key,arg={})=>(listeners[key]||[]).forEach(f=>f(arg))};
+ return {c,run,el,click,change:target=>Promise.all(changes.map(fn=>fn({target}))),submit:values=>handlers.submit({preventDefault(){},currentTarget:{values}}),fire:(key,arg={})=>(listeners[key]||[]).forEach(f=>f(arg))};
 }
 function expire(ls){const s=JSON.parse(ls.getItem(auth));s.expires_at=1;ls.setItem(auth,JSON.stringify(s));}
 async function test(){
@@ -135,8 +135,8 @@ async function test(){
  const denied=new Storage();denied.setItem=()=>{throw Error('Quota')};const transient=await boot(denied);
  await transient.c.TBCloud.login('A@example.test','abc');a.equal(transient.c.TBCloud.persistent(),false);
  await searchTest(first);
- await localDemoTest();
- console.log('PASS: V3.0.1 empty launch, switch, save, resume, identity, session and place search (mock REST).');
+ await localDemoTest();await update310Test();
+ console.log('PASS: V3.1.0 empty launch, switch, save, resume, identity, session and place search (mock REST).');
 }
 
 async function localDemoTest(){
@@ -233,7 +233,7 @@ async function localDemoTest(){
  a.equal(saves,saveCount);a.equal(cloudLs.getItem(auth),authRaw);a.equal(cloudLs.getItem(scoped),prior);
  a.equal(cloudLs.getItem(other),null);a.deepEqual(TB.localIds(cloudLs),[]);
  a.equal((await boot(cloudLs)).run('cloud.id'),remote.id);
- console.log('PASS: V3.0.1 local demo reuse, single delete, clean duplicates, legacy data, cancel, modified data, stale tabs, local and cloud isolation.');
+ console.log('PASS: V3.1.0 local demo reuse, single delete, clean duplicates, legacy data, cancel, modified data, stale tabs, local and cloud isolation.');
 }
 async function searchTest({run,el,c}){
  const lat='33.4948988',lng='126.4893983';
@@ -283,5 +283,146 @@ async function searchTest({run,el,c}){
  el('#geo-query').value='missing';run('photonLast=0');await run('editorGeoSearch()');
  a.match(el('#geo-results').innerHTML,/查無相符/);a.match(el('#geo-results').innerHTML,/KakaoMap/);
 }
+async function update310Test(){
+ const legacy=TB.demoSeed(true);
+ legacy.tasks.find(t=>t.id==='prep-m1-0').done=true;
+ legacy.tasks.find(t=>t.id==='prep-m2-2').due='2027-04-20';
+ a.deepEqual(TB.addSharedPrep(legacy),{added:8,merged:63});
+ a.equal(legacy.tasks.find(t=>t.id==='prep-m2-2').due,'2027-04-20');
+ const shared='tb-shared-prep-0';
+ a.equal(TB.prepRows(legacy,'m1').find(t=>t.id===shared).done,true);
+ a.equal(TB.prepRows(legacy,'m2').find(t=>t.id===shared).done,false);
+ a.deepEqual(TB.addSharedPrep(legacy),{added:0,merged:0});
+ a.equal(TB.addMemberPrep(legacy,['m1']),0); TB.validate(legacy);
+ TB.setPrepDone(legacy,shared,'',true);
+ a.equal(TB.prepRows(legacy,'m2').find(t=>t.id===shared).done,true);
+ TB.setPrepDone(legacy,shared,'m2',false);
+ a.equal(TB.prepRows(legacy).find(t=>t.id===shared).sharedCount,7);
+ const s=trip('測試家庭'),[id,other]=s.members.map(m=>m.id);
+ s.tasks=[];s.members.forEach(m=>m.family='');
+ const ls=new Storage(),ui=await boot(ls,false),{run,click,submit,el,c}=ui;
+ c.familyTrip=s;run('createLocal(familyTrip)');run("setTab('tasks')");
+ await click('prep-template','all');a.equal(run('state.tasks.length'),8);
+ a.equal(run("state.tasks.every(t=>!t.owner)"),true);
+ await click('prep-template','all');a.equal(run('state.tasks.length'),8);
+ const addTask=async (title,groupCustom,owner)=>{
+  await click('prep-select',owner);await click('prep-add');
+  a.match(el('#fields').innerHTML,/select name="group"/);
+  await submit({title,owner,due:'',group:'__create_label__',groupCustom,done:'false'});
+  a.equal(run('editing'),null,el('#form-error').textContent);
+ };
+ await addTask('帶護膚霜',' 保養 ','');
+ await addTask('記得帶相機','Camera',id);
+ await addTask('帶腳架',' ＣＡＭＥＲＡ ',id);
+ await addTask('帶藥袋','藥品',other);
+ a.equal(run('C.prepGroups(state,"'+id+'").filter(v=>v==="Camera").length'),1);
+ a.ok(TB.prepGroups(run('state'),other).includes('保養'));
+ a.ok(!TB.prepGroups(run('state'),other).includes('Camera'));
+ a.ok(!TB.prepGroups(run('state'),'').includes('藥品'));
+ await click('prep-select',id);await ui.change({id:'prep-group',value:'Camera',dataset:{}});
+ a.match(el('#main').innerHTML,/記得帶相機/);a.doesNotMatch(el('#main').innerHTML,/帶藥袋|帶護膚霜/);
+ await click('edit-member',id);
+ a.match(el('#fields').innerHTML,/select name="family"/);
+ await submit({name:'大人甲',adult:'true',family:'__create_label__',familyCustom:' 林家 ',budget:'5000'});
+ a.equal(run('state.members[0].budget'),5000,el('#form-error').textContent);
+ await click('edit-member',other);a.match(el('#fields').innerHTML,/林家/);
+ await submit({name:'大人乙',adult:'true',family:'林家',budget:''});
+ a.deepEqual(TB.familyNames(run('state')),['林家']);
+ run("setTab('expenses')");a.match(el('#main').innerHTML,/個人預算/);
+ await ui.change({id:'budget-owner',value:other,dataset:{}});a.equal(run('budgetOwner'),other);
+ await click('edit-budget',other);await submit({budget:'12000'});
+ a.equal(run('state.members[1].budget'),12000,el('#form-error').textContent);
+ a.equal(run('state.members[0].budget'),5000);
+ a.ok(!TB.copyTrip(run('state'),'複本').members.some(m=>m.budget));
+ const f=TB.demoSeed(),e=f.expenses[0];
+ f.expenses=[e,{...e,method:'equal',amount:101,payer:'m2',split:['m1','m2'],allocation:{}},
+  {...e,method:'amount',amount:10000,currency:'KRW',rate:0.022,split:['m1','m2'],payer:'m2',allocation:{m1:70,m2:150}},
+  {...e,method:'equal',amount:200,payer:'',split:['m1','m2'],allocation:{}}];
+ f.members[0].budget=500;const b=TB.memberSpending(f,'m1');
+ a.equal(b.used,TB.shares(e).m1+51+70);a.equal(b.pending,100);a.equal(b.paid,64000);
+ a.equal(b.left,500-b.used);a.ok(b.percent>100);a.equal(TB.memberSpending(f,'m2').left,null);
+ a.equal(f.members.reduce((sum,m)=>sum+TB.memberSpending(f,m.id).used,0),64321);
+ const invalid=TB.demoSeed();invalid.members[0].budget=-1;a.throws(()=>TB.validate(invalid),/個人預算/);
+ run("setTab('tools')");
+ a.match(el('#main').innerHTML,/tel:112/);a.match(el('#main').innerHTML,/tel:119/);
+ a.equal(run("helpDestinations('台灣、韓國/JP,South Korea').map(d=>d.code).join()"),'TW,KR,JP');
+ a.equal(run('new Set([...Object.keys(STATIC_HELP),...EU_HELP]).size'),55);
+ a.match(run("officialHelpHTML('臺灣')"),/tel:110/);
+ a.match(run("officialHelpHTML('台灣、aaa<xxx>')"),/aaa&lt;xxx&gt;/);
+ a.doesNotMatch(run("officialHelpHTML('not a country')"),/tel:/);
+ await click('edit-contact');await submit({name:'保險客服',phone:'+886 2-12345678',note:'備註 <測試>'});
+ a.equal(run('state.emergencyContacts.length'),1);
+ a.match(el('#main').innerHTML,/tel:\+886212345678/);
+ a.doesNotMatch(run('bookletHelp(state)'),/保險客服/);
+ a.match(run('bookletHelp(state,true)'),/保險客服/);
+ a.equal(TB.dialNumber('123;alert()'),'');
+ a.throws(()=>TB.validate({...run('state'),emergencyContacts:[{id:'unsafe',name:'X',phone:'javascript:alert(1)',note:''}]}),/緊急/);
+ const kr={base_path:'/foreign-travel-advice/south-korea',details:{parts:[{body:'<h2 id="emergency">Emergency services in South Korea</h2><p>Ambulance: 119</p><p>Fire: 119</p><p>Police: 112</p><h2>Embassy</h2><p>Police: 456</p>'}]}};
+ c.kr=kr;
+ a.equal(run('parseOfficialHelp(kr,helpCountries.get("TW"))'),null);
+ a.equal(run('parseOfficialHelp(kr,helpCountries.get("KR")).join()'),'112,119,119');
+ let calls=[];c.navigator.onLine=true;c.fetch=async u=>{calls.push(u);return response(kr)};
+ await run('hydrateEmergency(true)');await run('hydrateEmergency()');
+ a.deepEqual(calls,['https://www.gov.uk/api/content/foreign-travel-advice/south-korea']);
+ a.ok(run('helpSnapshot(helpCountries.get("KR")).fresh'));
+ c.fetch=async()=>response({},503);await run('hydrateEmergency(true)');
+ a.match(el('#official-help').innerHTML,/tel:112/);
+ c.navigator.onLine=false;run('helpCache.clear();state.trip.country="台灣";render()');
+ a.doesNotMatch(el('#main').innerHTML,/tel:112/);a.match(el('#main').innerHTML,/保險客服/);
+ a.ok(run('helpSnapshot(helpCountries.get("KR")).fresh'));
+ const saved=await boot(ls,false);a.equal(saved.run('state.emergencyContacts.length'),1);
+ a.equal(saved.run('state.members[1].budget'),12000);
+ const base=saved.run('C.clone(state)');delete base.emergencyContacts;
+ const l=TB.clone(base),r=TB.clone(base),contact=run('state.emergencyContacts[0]');
+ l.emergencyContacts=[contact];r.emergencyContacts=[{...contact,id:'another'}];r.members[1].budget=23000;
+ const merged=require('../sync.js').merge(base,l,r); a.equal(merged.data.emergencyContacts.length,2);
+ a.equal(merged.data.members[1].budget,23000);TB.validate(merged.data);
+ await click('delete-contact',contact.id);a.equal(run('state.emergencyContacts.length'),0);
+ const pic=TB.demoSeed();pic.media=['pic1','pic2'].map(key=>({id:key,type:'event',target:pic.events[0].id,kind:'photo',name:'',label:key,src:'data:image/jpeg;base64,/9j/2Q=='}));
+ pic.events[0].primaryMedia='pic1';TB.validate(pic);c.pic=pic;run('createLocal(pic)');
+ const cover=()=>run('locationPreview("event",state.events[0])');
+ a.match(cover(),/media-remove" data-id="pic1"/);a.match(cover(),/media-cycle/);
+ await click('media-cycle','event|'+pic.events[0].id+'|pic2');a.match(cover(),/media-remove" data-id="pic2"/);
+ c.confirm=()=>false;await click('media-remove','pic2');a.equal(run('state.media.length'),2);
+ c.confirm=()=>true;await click('media-remove','pic2');a.equal(run('state.media.length'),1);
+ a.doesNotMatch(cover(),/media-cycle/);await click('media-remove','pic1');a.equal(cover(),'');
+ // Simulated cloud round trip. Use the real form handlers and revision checks.
+ const online=await boot(new Storage());
+ remote.data=trip('雲端旅程');remote.role='editor';
+ await online.run("TBCloud.login('A@example.test','test')");
+ await online.run("cloudOpen('jeju-cloud')");
+ const owner=remote.data.members[0].id;
+ online.run("setTab('expenses')");await online.click('edit-budget',owner);await online.submit({budget:'23000'});
+ a.equal(remote.data.members[0].budget,23000,online.el('#form-error').textContent);
+ online.run("setTab('tasks')");await online.click('prep-template','all');
+ a.equal(remote.data.tasks.filter(t=>!t.owner).length,8);
+ online.run("setTab('tools')");await online.click('edit-contact');
+ await online.submit({name:'旅館櫃檯',phone:'123-456',note:''});
+ a.equal(remote.data.emergencyContacts[0].name,'旅館櫃檯');
+ remote.role='viewer';await online.run("cloudOpen('jeju-cloud')");
+ const beforeSave=saves;
+ for(const [page,button] of [['expenses','edit-budget'],['tasks','prep-template'],['tools','edit-contact']]){
+  online.run("setTab('"+page+"')");
+  a.ok(!online.el('#main').innerHTML.includes('data-action="'+button+'"'));
+  await online.click(button,button==='prep-template'?'all':owner);
+  a.ok(!online.run('editing'));
+ }
+ a.equal(saves,beforeSave);remote.role='editor';
+ // A destination without a built-in number requires complete, country-specific data.
+ const zz=run('helpCountries.get("ID")');
+ const idData={base_path:'/foreign-travel-advice/indonesia',details:{parts:[{body:[{content_type:'text/html',content:'<h2>Emergency services in Indonesia</h2><p>Ambulance: 118</p><p>Fire: 112</p><p>Police: 110</p>'}]}]}};
+ c.navigator.onLine=true;c.fetch=async()=>response(idData);await run("getOfficialHelp(helpCountries.get('ID'))");
+ a.equal(zz.code,'ID');a.match(run("officialHelpHTML('ID')"),/tel:118/);
+ c.navigator.onLine=false;run("helpCache.clear()");
+ a.match(run("officialHelpHTML('ID')"),/tel:110/);
+ run("helpCache.get('ID').at-=31*HELP_DAY");
+ a.doesNotMatch(run("officialHelpHTML('ID')"),/tel:/);
+ c.rejected={...kr,details:{parts:[{body:'<h2>Emergency services</h2><p>Police: 112</p><p>Ambulance: 119</p>'}]}};
+ a.equal(run("parseOfficialHelp(rejected,helpCountries.get('KR'))"),null);
+ c.rejected.details.parts[0].body+='<p>Police: 999</p><p>Fire: 119</p>';
+ a.equal(run("parseOfficialHelp(rejected,helpCountries.get('KR'))"),null);
+ console.log('V3.1.0 lists, shared migration, family choices, budgets, emergency cache and photo controls passed.');
+}
+
 test().catch(e=>{console.error(e.stack?.split('\n').map(s=>s.slice(0,240)).join('\n'));process.exitCode=1});
 

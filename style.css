@@ -507,3 +507,78 @@ body.without-book .top .topright #trip-save,body.without-book .top .topright #qu
  .sample-book>.actions{width:100%}
  .sample-book>.actions>button{flex:1 1 135px}
 }
+
+/* V3.1 • preparation, members and personal spending */
+.label-picker,.label-picker .field,.prep-controls .field,.personal-budget,.budget-head select,.budget-head h2,.emergency-panel{min-width:0;max-width:100%}
+.label-picker,.prep-filter,.personal-budget{display:grid;gap:12px}
+.label-picker .new-label[hidden]{display:none!important}
+.new-label{padding:12px;border-left:3px solid var(--green);background:var(--soft);border-radius:0 10px 10px 0}
+.prep-controls,.budget-head,.help-heading,.budget-meter,.custom-contact{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.prep-controls{align-items:end}
+.prep-controls .field{flex:1 1 180px;margin:0}
+.prep-controls button,.help-heading button,.budget-head button,.custom-contact button{min-height:44px;white-space:normal}
+.prep-check label,.prep-filter h2,.custom-contact,.budget-head h2,.emergency-panel h3{overflow-wrap:anywhere}
+.personal-budget{margin:16px 0;grid-template-columns:minmax(0,1fr)}
+.budget-head h2,.help-heading h2,.help-heading h3,.personal-budget p,.help-heading .actions,.custom-contact .actions{margin:0}
+.budget-head h2{margin-right:auto}
+.budget-head select{flex:0 1 235px;width:auto;min-height:44px;font:inherit}
+.budget-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;background:var(--soft);padding:16px 4px}
+.budget-metrics>div{display:grid;align-content:start;gap:5px;min-width:0;padding:0 14px}
+.budget-metrics>div+div{border-left:1px solid var(--line)}
+.budget-metrics small,.custom-contact small{color:var(--muted)}
+.budget-metrics strong,.help-grid b{font-size:clamp(1rem,2.1vw,1.35rem);line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.budget-meter{color:var(--green);flex-wrap:nowrap;font-size:.9rem}
+.budget-meter progress{width:auto;min-width:0;flex:1;appearance:none;height:9px;accent-color:currentColor;color:inherit;background:var(--soft);border:0;border-radius:12px;overflow:hidden}
+.budget-meter progress::-webkit-progress-bar{background:var(--soft)}
+.budget-meter progress::-webkit-progress-value{background:currentColor;border-radius:12px}
+.budget-meter progress::-moz-progress-bar{background:currentColor;border-radius:12px}
+.over-limit .budget-metrics>div:last-child strong,.over-limit .budget-metrics>div:last-child small,.over-limit .budget-meter{color:var(--theme-danger,#a63d35)}
+.budget-cats{display:flex;gap:7px;flex-wrap:wrap}
+.budget-cats span{border-radius:9px;border:1px solid var(--line);padding:5px 9px;color:var(--muted);font-size:.84rem;max-width:100%;overflow-wrap:anywhere}
+.budget-cats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.member-limit{display:block;color:var(--green);margin-top:4px}
+.budget-editor{padding:12px 15px;background:var(--soft);border-radius:12px}
+.budget-editor h3,.budget-editor p{margin:0;overflow-wrap:anywhere}
+/* An image, a separate dismiss target, and one tap to cycle additional photos. */
+.location-image{position:relative;isolation:isolate;overflow:hidden;border-radius:inherit;width:100%;height:100%}
+.location-image.location-full{height:auto;border-radius:14px}
+.location-image .loc-photo-preview,.unified-record .location-image .loc-photo-preview img{width:100%;height:100%;display:block;object-fit:cover;min-height:0;padding:0}
+.location-image .detail-cover{width:100%;display:block;margin:0}
+.location-image button.photo-dismiss,.location-image button.photo-pager{position:absolute;z-index:1;display:flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;min-width:0;margin:0;padding:0;background:rgba(12,29,34,.83);border:1px solid rgba(255,255,255,.78);color:#fff;box-shadow:0 1px 3px #14252933;touch-action:manipulation}
+.location-image button.photo-dismiss{right:3px;top:3px;border-radius:50%;width:32px;height:32px;min-height:32px;font-size:23px;font-weight:500}
+.location-image button.photo-dismiss:hover,.location-image button.photo-dismiss:focus-visible{background:#ad3834}
+.location-image button.photo-pager{bottom:3px;right:3px;min-height:28px;height:28px;min-width:46px;max-width:calc(100% - 6px);padding:0 6px;border-radius:12px;font-size:12px;white-space:nowrap}
+.location-full button.photo-dismiss{right:9px;top:9px;width:42px;height:42px}
+.location-full button.photo-pager{right:9px;bottom:9px;padding:0 13px;min-height:38px;font-size:14px}
+.location-image button:focus-visible{outline:2px solid white;outline-offset:-3px}
+/* Local emergency numbers and optional trip contacts. */
+.ontrip-help{margin:12px 0;min-width:0}
+.ontrip-help>summary{padding:12px 14px;background:var(--soft);border-radius:12px;cursor:pointer;font-weight:700;color:var(--green)}
+.help-country,.custom-contact{padding:14px 0 0;margin-top:14px;border-top:1px solid var(--line)}
+.help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:9px;margin:10px 0 6px}
+.help-grid a{display:flex;flex-direction:column;align-items:start;justify-content:space-between;gap:3px;padding:13px;border-radius:12px;background:var(--soft);text-decoration:none;color:var(--green);border:1px solid transparent}
+.help-grid a:hover,.help-grid a:focus-visible{border-color:currentColor}
+.help-grid a span{font-size:.88rem;color:var(--ink)}
+.help-grid a b{font-size:1.6rem}
+.help-heading .actions,.custom-contact .actions{flex-wrap:wrap}
+.custom-contact>div:first-child{min-width:0;flex:1 1 170px}
+.custom-contact a,.custom-contact small{display:block}
+.custom-contact a{font-size:1.1rem;font-weight:650;line-height:2.2;overflow-wrap:anywhere}
+@media(max-width:560px){
+ .prep-controls button,.prep-controls .field{width:100%;flex-basis:100%}
+ .budget-head{gap:8px}
+ .budget-head h2{width:100%}
+ .budget-head select{flex:1 1 115px;width:0}
+ .budget-head button{max-width:100%;padding-inline:10px}
+ .budget-metrics{padding:12px 10px;grid-template-columns:1fr;gap:8px}
+ .budget-metrics>div{padding:0 3px;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:9px}
+ .budget-metrics>div+div{border:0}
+ .budget-metrics strong{text-align:right;font-size:1.08rem}
+ .help-heading .actions{width:100%;gap:7px;flex-wrap:wrap}
+ .help-heading .actions button{flex:1 1 auto}
+ .help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .help-grid a{padding:10px}
+ .help-grid a:only-child,.help-grid a:nth-child(3):last-child{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap}
+ .help-grid a b{font-size:1.4rem}
+}
+

@@ -30,6 +30,49 @@ def stub(route):
     else:
         route.abort()
 
+def check_family_features(page):
+    """Isolated browser context with all external requests blocked."""
+    def submit_form():
+        page.locator('#editor button[type="submit"]').click()
+        page.locator('#dialog').wait_for(state='hidden')
+    page.evaluate("setTab('tasks')")
+    page.once('dialog',lambda dlg:dlg.accept())
+    page.locator('button[data-action=prep-template][data-id=all]').click()
+    page.wait_for_function("state.tasks.filter(t=>!t.owner).length===8")
+    first=page.evaluate('state.members[0].id')
+    page.locator('.prep-person').nth(1).click()
+    page.locator('[data-action=prep-add]').click()
+    page.locator('#editor [name=title]').fill('帶相機')
+    page.locator('#editor [name=group]').select_option('__create_label__')
+    page.locator('#editor [name=groupCustom]').fill('攝影')
+    submit_form()
+    page.locator('#prep-group').select_option(label='攝影')
+    assert page.locator('[data-task]').count()==1
+    page.locator('.prep-person').first.click()
+    assert '攝影' not in page.locator('#prep-group').inner_text()
+    check_page(page)
+    page.evaluate("setTab('expenses')")
+    page.locator('#budget-owner').select_option(first)
+    page.locator('[data-action=edit-budget]').click()
+    page.locator('#editor [name=budget]').fill('12000')
+    submit_form()
+    assert page.evaluate('state.members[0].budget')==12000
+    check_page(page)
+    page.evaluate("setTab('tools')")
+    page.locator('[data-action=edit-contact]').click()
+    page.locator('#editor [name=name]').fill('旅館')
+    page.locator('#editor [name=phone]').fill('+886 2-1234-5678')
+    submit_form()
+    assert page.locator('.custom-contact a').get_attribute('href')=='tel:+886212345678'
+    assert not page.locator('#book-contacts').is_checked()
+    check_page(page)
+    page.evaluate("setTab('ontrip')")
+    page.locator('.ontrip-help summary').click()
+    assert page.locator('.custom-contact a').is_visible()
+    check_page(page)
+
+
+
 def test_window(browser,width):
     ctx = browser.new_context(viewport={'width':width,'height':840},is_mobile=width<500,has_touch=width<500,
                               service_workers='block',color_scheme='dark' if width==390 else 'light')
@@ -106,6 +149,7 @@ def test_window(browser,width):
     assert first in back.locator('#trip-switch').inner_text()
     assert back.evaluate("TB.localIds(localStorage).length") == 2
     check_page(back)
+    check_family_features(back)
     assert not errors,errors
     ctx.close()
     print('PASS',width)
