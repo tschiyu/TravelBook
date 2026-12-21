@@ -136,7 +136,7 @@ async function test(){
  await transient.c.TBCloud.login('A@example.test','abc');a.equal(transient.c.TBCloud.persistent(),false);
  await searchTest(first);
  await localDemoTest();await update310Test();
- console.log('PASS: V3.1.0 empty launch, switch, save, resume, identity, session and place search (mock REST).');
+ console.log('PASS: V4.0.0 empty launch, switch, save, resume, identity, session and place search (mock REST).');
 }
 
 async function localDemoTest(){
@@ -233,7 +233,7 @@ async function localDemoTest(){
  a.equal(saves,saveCount);a.equal(cloudLs.getItem(auth),authRaw);a.equal(cloudLs.getItem(scoped),prior);
  a.equal(cloudLs.getItem(other),null);a.deepEqual(TB.localIds(cloudLs),[]);
  a.equal((await boot(cloudLs)).run('cloud.id'),remote.id);
- console.log('PASS: V3.1.0 local demo reuse, single delete, clean duplicates, legacy data, cancel, modified data, stale tabs, local and cloud isolation.');
+ console.log('PASS: V4.0.0 local demo reuse, single delete, clean duplicates, legacy data, cancel, modified data, stale tabs, local and cloud isolation.');
 }
 async function searchTest({run,el,c}){
  const lat='33.4948988',lng='126.4893983';
@@ -421,7 +421,7 @@ async function update310Test(){
  a.equal(run("parseOfficialHelp(rejected,helpCountries.get('KR'))"),null);
  c.rejected.details.parts[0].body+='<p>Police: 999</p><p>Fire: 119</p>';
  a.equal(run("parseOfficialHelp(rejected,helpCountries.get('KR'))"),null);
- console.log('V3.1.0 lists, shared migration, family choices, budgets, emergency cache and photo controls passed.');
+ console.log('V4.0.0 lists, shared migration, family choices, budgets, emergency cache and photo controls passed.');
 }
 
 test().catch(e=>{console.error(e.stack?.split('\n').map(s=>s.slice(0,240)).join('\n'));process.exitCode=1});

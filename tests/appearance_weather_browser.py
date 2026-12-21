@@ -1,4 +1,5 @@
 """Chromium UI checks with mocked browser storage/weather service."""
+import os
 import base64,re,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -9,20 +10,22 @@ html=(ROOT/'index.html').read_text();html=re.sub(r'<link[^>]+>','',html);html=re
 css=(ROOT/'style.css').read_text()
 for name in ['jeju.svg','icon-192.png']:
     mime='image/svg+xml' if name.endswith('.svg') else 'image/png';data='data:'+mime+';base64,'+base64.b64encode((ROOT/'assets'/name).read_bytes()).decode();html=html.replace('assets/'+name,data);css=css.replace('assets/'+name,data)
-html=html.replace('</head>','<style>'+css+'</style></head>')
+html=html.replace('</head>','<base href="https://test-app.invalid/"><style>'+css+'</style></head>')
 js=r'''for(const name of ['localStorage','sessionStorage']){const m=new Map();Object.defineProperty(window,name,{value:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}})};window.TRAVELBOOK_CLOUD={};window.confirm=()=>true;window.weatherCalls=[];window.fetch=async(url)=>{const u=new URL(url);weatherCalls.push(u.href);if(u.hostname==='geocoding-api.open-meteo.com'){if(u.searchParams.get('name')==='失敗')throw Error('offline');return {ok:true,json:async()=>({results:[{id:123,name:'仁川',admin1:'仁川廣域市',country:'韓國',country_code:'KR',latitude:37.456,longitude:126.705},{id:124,name:'錯誤國家',country_code:'US',latitude:38,longitude:120}]})}};if(u.hostname==='api.open-meteo.com')return {ok:true,json:async()=>({daily:{time:['2026-12-15','2026-12-16'],temperature_2m_min:[5,6],temperature_2m_max:[12,13],precipitation_probability_max:[10,20],weather_code:[0,2]}})};throw Error('unexpected fetch: '+u.hostname)};'''
 order=['core.js','cloud.js','sync.js','cloud-ui.js','planner.js','tools.js','assistant.js','media.js','app.js']
 img=Image.new('RGB',(720,480),(55,135,170));buf=BytesIO();img.save(buf,format='JPEG');file={'name':'cover.jpg','mimeType':'image/jpeg','buffer':buf.getvalue()}
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or '/usr/bin/chromium',args=['--no-sandbox'])
     for width,height in [(320,700),(390,844),(430,932),(768,1024),(1280,900)]:
-        ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500,color_scheme='light',accept_downloads=True);page=ctx.new_page();page.set_default_timeout(10000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500,color_scheme='light',accept_downloads=True)
+        ctx.route("https://test-app.invalid/assets/*", lambda route: route.fulfill(path=ROOT/"assets"/Path(route.request.url.split("?")[0]).name))
+        page=ctx.new_page();page.set_default_timeout(10000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=js)
         for f in order:page.add_script_tag(content=(ROOT/f).read_text())
         page.evaluate("if (!hasOpenBook()) { createLocal(C.demoSeed()); setTab('home'); }")
         page.locator('.hero').wait_for();page.evaluate("setTab('settings')")
         page.locator('#appearance-mode').select_option('dark');assert page.evaluate("document.documentElement.dataset.theme==='dark'&&localStorage.getItem(THEME_KEY)==='dark'")
-        assert page.evaluate("getComputedStyle(document.querySelector('.settings-trip')).backgroundColor==='rgb(28, 41, 50)'")
+        assert page.evaluate("getComputedStyle(document.querySelector('.settings-trip')).backgroundColor==='rgb(27, 48, 76)'")
         for tab in ['home','itinerary','expenses','shopping','travel','tasks','settings','places','tools','assistant','library','ontrip','cloud','mapstudio','more']:
             page.evaluate(f"setTab('{tab}')");assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,tab)
         page.evaluate("detailSelection={target:'event|'+state.events[0].id,scope:detailScope()};setTab('detail')");assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

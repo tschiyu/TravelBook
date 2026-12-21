@@ -1,4 +1,4 @@
-"""Build the current guide from UI screenshots and poster exports. See tests/v170_browser.py and scripts/print-samples.cjs.
+"""Build the current guide from UI screenshots and poster exports. See tests/v170_browser.py, tests/v400_browser.py and scripts/print-samples.cjs.
 Usage: python scripts/generate-guide.py /path/to/current/screenshots
 Requires reportlab, Pillow and a CJK TrueType font. TB_GUIDE_FONT can override the font path.
 This guide text must be reviewed and updated for each release; do not just change the version.
@@ -17,14 +17,16 @@ from xml.sax.saxutils import escape
 from PIL import Image
 R=Path(__file__).resolve().parents[1]; S=Path(sys.argv[1]); version=re.search(r"const VERSION='([^']+)'",(R/'core.js').read_text()).group(1)
 font=os.environ.get('TB_GUIDE_FONT','/usr/share/fonts/truetype/arphic/uming.ttc');pdfmetrics.registerFont(TTFont('TC',font,subfontIndex=0))
+pdfmetrics.registerFont(TTFont('TCBold',os.environ.get('TB_GUIDE_BOLD') or font,subfontIndex=0))
+pdfmetrics.registerFont(TTFont('Caveat',str(R/'assets/Caveat.ttf')))
 W,H=A4; c=canvas.Canvas(str(R/'assets/TravelBook_User_Guide.pdf'),pagesize=A4);c.setTitle(f'TravelBook V{version} User Guide');c.setAuthor('TravelBook');c.setSubject('Illustrated user guide with clickable contents; app screenshots and current travel prints; simulated service data')
-ink='#18363A';green='#1C6258';soft='#E7F1EE';muted='#52636E';line='#D4E0DC';paper='#F7FAF8';gold='#C68A35'
+ink='#17365E';green='#205DC5';soft='#E6F0FF';muted='#476386';line='#CDDEFA';paper='#F4F8FF';gold='#F7BF4D'
 # (title, subtitle, screenshot1, caption1, screenshot2, caption2, detailed steps, caution)
 chapters=[
 # 01
-('開始使用與安裝', '第一次開啟，先決定想怎麼開始。', 'start30', '沒有旅程時，選擇建立、登入或匯入。', 'picker30', '已有旅程時，點頂部名稱就能切換。', [
+('開始使用與安裝', '第一次開啟，先決定想怎麼開始。', 'welcome40', '沒有旅程時，選擇建立、登入或匯入。', 'picker30', '已有旅程時，點頂部名稱就能切換。', [
  ('在手機開啟', '用 Safari 或 Chrome 開啟已部署的 TravelBook。iPhone 可從分享選單加入主畫面，Android 可從瀏覽器選單選擇安裝或加入主畫面。'),
- ('建立第一趟旅程', '點「建立新旅程」自行安排。想先試用，選「以範本建立」再點「建立本機 Demo」。已有 Demo 時可直接開啟。'),
+ ('建立第一趟旅程', '點「建立新旅程」自行安排。想先試用，按「先逛逛濟州島」。若本機已有這份 Demo，會接著上次的內容開啟。'),
  ('接續已有的旅程', '以前存過本機旅程，就用原本的瀏覽器開啟。換裝置時可以匯入 JSON 備份，或登入帳號選擇雲端旅程。'),
  ('認識導覽', '頂部名稱可切換旅程，磁碟圖示可儲存，＋ 可新增資料，齒輪開啟設定，？ 開啟本手冊。手機底部可切換主要功能。'),
 ], '手機主畫面捷徑和一般瀏覽器可能使用不同的儲存空間。請從日後常用的入口登入。'),
@@ -43,14 +45,14 @@ chapters=[
  ('共用裝置', '使用完畢請登出；如需重新登入，先確認是否有未儲存草稿，必要時下載備份。'),
 ], '重設連結若無法回到 App，請管理者檢查 Supabase Authentication 的 Site URL、Redirect URLs 及郵件設定。'),
 # 04
-('建立旅程與範本', '範本預填起始條件，儲存前仍可以調整。', 'template30', '建立示範旅程，已有 Demo 時可直接開啟。', 'new30', '登入後會多出「儲存位置」欄位。', [
+('建立旅程與範本', '範本預填起始條件，儲存前仍可以調整。', 'templates40', '建立示範旅程，已有 Demo 時可直接開啟。', 'new30', '登入後會多出「儲存位置」欄位。', [
  ('選起點', '從開始頁或頂部旅程選單，點「建立新旅程」或「以範本建立」。家庭、日本、韓國與國內小旅行均可修改天數及幣別。'),
  ('選儲存位置', '未登入時儲存在本機。登入且連線時預選「私人雲端旅程」，只想留在這台裝置請改選「這台裝置（本機）」。'),
  ('確認資料', '填旅程名稱、國家、起訖日期及成人與兒童人數。可選封面、我是誰、導航方式及天氣地區。'),
  ('儲存與試用', '儲存後會進入新旅程首頁。濟州島 Demo 留在本機，再選一次會開啟已有的版本。要移除或清理重複項目，請看第 18 章。'),
 ], '本機旅程與雲端旅程分開儲存。同名旅程仍是不同資料，切換時請看群組、日期及權限。'),
 # 05
-('封面、天氣與外觀', '照片、城市天氣及裝置外觀各自設定', 'fit21', '首頁更換封面 · 完整顯示', 'weather_city', '旅遊工具：搜尋城市及更新天氣', [
+('封面、天氣與外觀', '照片、城市天氣及裝置外觀各自設定', 'fit21', '首頁更換封面 · 完整顯示', 'weather_city', '在旅遊工具搜尋城市及更新天氣', [
  ('選擇封面', '新增旅程或在首頁按「更換封面」，選擇圖片。預設保留整張圖，若想使用橫幅請選「填滿裁切」。重新構圖請見第 19 章。'),
  ('天氣城市', '旅程設定或更多 → 旅遊工具 → 天氣地區，輸入韓國、濟州等名稱，選擇具體城市並更新。無需手填經緯度。'),
  ('查看封面天氣', '首頁顯示天氣圖示、溫度、城市及資料時間。使用免費 Open-Meteo，目前天氣不是未來旅遊日預報；超出預報範圍不顯示虛構資料。'),
@@ -216,12 +218,26 @@ chapters.extend([
  ('出發前備份', '線上查詢失敗時會使用內建資料或有效快取。若沒有可核對的號碼，請查當地官方資料後手動補上。下載離線小冊可保留當下的電話。'),
 ], '雲端自訂聯絡人會分享給同行成員。離線小冊預設不匯出自訂電話，需勾選「包含自訂緊急聯絡人」才會加入。出發前請核對當地官方公告。')
 ])
+chapters.extend([
+('藍色手帳與旅程總覽', '從旅程封面查看倒數與天氣，點選當天的卡片即可查看各站安排。', 'home40', '日間模式，在封面下方選擇常用功能。', 'night40', '夜間模式，照片保留原本的色彩。', [
+ ('找到旅程', '第一次使用可點「先逛逛濟州島」。已建立旅程時，先按上方旅程名稱，再選要開啟的旅程。首頁會顯示日期、天數和人數。'),
+ ('使用四個捷徑', '在封面下方點「每日行程」查看各站。要找航班或飯店就選「交通住宿」。打包時點「行前準備」，拍好照片則可到「旅程相簿」回顧。'),
+ ('按日期查看安排', '出發前會列出前七天的卡片。旅途中優先顯示當天。點日期卡片直達該日，或按「查看全部」切換日期。每張卡片會列出前幾站和總站數。'),
+ ('查看進度與外觀', '往下滑到「旅程準備」，便能查看打包進度及記帳金額。電腦寬螢幕會將準備區排在右方。右上齒輪可選日間、夜間或隨系統。'),
+], '封面顯示的天氣是所選城市的目前觀測資料。手冊中以範例資料示範。若要更換封面或調整裁切，請參閱第 05、19 章。'),
+('旅程相簿與每日照片', '相簿會依旅程日期整理照片。在原本的行程或景點管理照片即可。', 'day40', '按該站「選擇照片」加入自己的相片。', 'album40', '示範加入六張照片後，相簿按日分組。', [
+ ('為景點加一張照片', '在每日行程找到想記錄的景點，按「選擇照片」再按「上傳私人照片」。挑選檔案，確認預覽後儲存。景點收藏也能加入照片。'),
+ ('挑選每日縮圖', '首頁會採用當日第一個有照片且未取消的行程。該站有多張照片時，會優先採用指定主圖。若要更換主圖，請回到該站的「選擇照片」。'),
+ ('在相簿查看大圖', '在首頁或「更多」點「旅程相簿」，依序查看自訂封面、每日行程與收藏景點。點縮圖可放大，點「關閉」返回。沒有照片的日期會略過。'),
+ ('管理照片', '相簿直接讀取這趟旅程的照片，不會另存一份。要移除照片，請回到原行程或收藏操作。查看商品圖片和收據請分別到「伴手禮」與「記帳」。'),
+], '畫面中的濟州風景是 AI 示意圖。一般 Demo 不會將這些圖加入相簿或備份。此頁用範例照片示範上傳後的畫面。雲端私人照片需連線及相對應的權限。')
+])
 N=len(chapters)+2
 
 def rect(x,y,w,h,color,r=0,stroke=None):
  c.setFillColor(HexColor(color));c.setStrokeColor(HexColor(stroke or color));c.roundRect(x,y,w,h,r,fill=1,stroke=int(stroke is not None))
 def txt(x,y,s,size=12,color=ink):
- c.setFillColor(HexColor(color));c.setFont('TC',size);c.drawString(x,y,s)
+ c.setFillColor(HexColor(color));c.setFont('TCBold' if size>=12 else 'TC',size);c.drawString(x,y,s)
 def para(x,top,s,w,size=11,leading=15,color=ink):
  p=Paragraph(escape(s),ParagraphStyle('p',fontName='TC',fontSize=size,leading=leading,textColor=HexColor(color),wordWrap='CJK'));_,h=p.wrap(w,1000);p.drawOn(c,x,top-h);return h
 
@@ -241,7 +257,7 @@ with Image.open(R/'assets/island.webp') as island:
 art_buffer.seek(0)
 cover_demo=ImageReader(art_buffer)
 def ui30(name,x,top,w,h):
- c.saveState();c.translate(x,top-h);white='#FFFFFF';pale='#F5F8F6';deep='#153F39'
+ c.saveState();c.translate(x,top-h);white='#FFFFFF';pale='#F4F8FF';deep='#143765'
  rect(0,0,w,h,white,12,line)
  def centered(x,y,width,label,size=10,clr=ink):
   c.setFillColor(HexColor(clr));c.setFont('TC',size);c.drawCentredString(x+width/2,y,label)
@@ -426,7 +442,7 @@ def diagram(name,x,top,w,h):
   rect(x,y,width,26,green if active else soft,6)
   c.setFillColor(HexColor(white if active else green));c.setFont('TC',10);c.drawCentredString(x+width/2,y+9,label)
  def field(y,label,value):
-  txt(15,y+35,label,10,muted);rect(14,y,224,28,'#F7FAF8',5,line);txt(22,y+9,value,11)
+  txt(15,y+35,label,10,muted);rect(14,y,224,28,'#F4F8FF',5,line);txt(22,y+9,value,11)
   if label not in ('邀請 Email','旅程名稱','封面圖片'):
    c.setStrokeColor(HexColor(green));c.setLineWidth(1.1);c.line(218,y+16,222,y+12);c.line(222,y+12,226,y+16)
  def banner(y,first,second):
@@ -490,14 +506,34 @@ def step(n,title,body,y):
  c.setFillColor(HexColor(green));c.circle(43,y-8,10,fill=1,stroke=0);c.setFont('Helvetica-Bold',10);c.setFillColor(HexColor('#FFFFFF'));c.drawCentredString(43,y-11,str(n));txt(61,y-11,title,12,green);h=para(61,y-18,body,W-96,10.5,14);return y-max(42,h+23)
 
 # Cover
-rect(0,0,W,H,green);c.bookmarkPage('cover');c.addOutlineEntry('封面','cover',0,False)
-c.drawImage(str(R/'assets/icon-192.png'),44,H-116,64,64,mask='auto');txt(44,H-159,'TravelBook 旅伴',35,'#FFFFFF');txt(44,H-198,'完整圖解操作手冊',27,'#FFFFFF');txt(44,H-230,f'V{version}  |  共用清單、個人預算與緊急資訊',15,'#D8EBE2');para(44,H-253,'第一次使用從第 01 章開始。第 25 至 28 章介紹如何分工準備、管理各自的花費、整理行程照片與查詢緊急電話。',W-88,15,22,'#FFFFFF');shot('print_taiwan','台灣環島旅行圖  ·  見第 09、10 章',W/2-113,H-317,226,345,'#D8EBE2');rect(44,62,W-88,44,'#FFFFFF',10);txt(62,78,'開始閱讀  ·  點選進入章節目錄',15,green);c.linkRect('','contents',(44,62,W-44,106),relative=0,thickness=0);c.showPage()
+rect(0,0,W,H,paper);c.bookmarkPage('cover');c.addOutlineEntry('封面','cover',0,False)
+def center(x,y,s,font,size,color):
+ c.setFillColor(HexColor(color));c.setFont(font,size);c.drawCentredString(x,y,s)
+def mobile(name,mid,top,width,label,anchor):
+ im=ImageReader(str(S/(name+'.png')));iw,ih=im.getSize();height=width*ih/iw;left=mid-width/2;bottom=top-height
+ rect(left-8,bottom-12,width+16,height+17,'#D8E6FA',17)
+ rect(left-8,bottom-8,width+16,height+16,'#FFFFFF',17,line)
+ c.saveState();clip=c.beginPath();clip.roundRect(left,bottom,width,height,10);c.clipPath(clip,stroke=0)
+ c.drawImage(im,left,bottom,width,height);c.restoreState()
+ center(mid,bottom-37,label,'TCBold',12,ink)
+ c.linkRect('',anchor,(left-8,bottom-44,left+width+8,top+8),relative=0,thickness=0)
+rect(0,H-9,W,9,green)
+c.drawImage(str(R/'assets/icon-192.png'),42,H-93,54,54,mask='auto')
+c.setFillColor(HexColor(green));c.setFont('Caveat',40);c.drawString(107,H-81,'TravelBook')
+rect(W-139,H-80,95,30,'#FFE28B',15);center(W-91.5,H-70,'V'+version,'Helvetica-Bold',13,ink)
+txt(42,H-144,'旅伴使用手冊',31)
+txt(43,H-174,'從規劃第一天的行程，到把旅途照片收進相簿。',14,muted)
+mobile('welcome40',166,H-217,207,'建立旅程   /   第 01 章','ch1')
+mobile('home40',W-166,H-217,207,'旅程總覽   /   第 29 章','ch29')
+rect(43,48,W-86,47,green,12);center(W/2,66,'開啟目錄     ·     30 個圖解章節','TCBold',15,'#FFFFFF')
+c.linkRect('','contents',(43,48,W-43,95),relative=0,thickness=0)
+center(W/2,25,'本手冊以濟州島示範旅程說明，風景圖為 AI 示意。','TC',9,muted);c.showPage()
 # Contents
 rect(0,0,W,H,paper);rect(0,H-9,W,9,green);c.bookmarkPage('contents');c.addOutlineEntry('章節目錄','contents',0,False);txt(32,H-53,'章節目錄',29,green);para(32,H-68,'點選章節即可跳轉。每頁右下可「返回目錄」，也可使用 PDF 閱讀器的書籤。',W-64,12,17,muted)
 for i,item in enumerate(chapters):
- col=i//14; row=i%14;x=32+col*(W/2-8);y=H-108-row*46;w=W/2-40
- rect(x,y-44,w,42,'#FFFFFF',8,line);txt(x+12,y-27,f'{i+1:02d}',13,green);txt(x+39,y-28,item[0],12,ink);txt(x+w-32,y-32,f'{i+3:02d}',10,muted);c.linkRect('',f'ch{i+1}',(x,y-44,x+w,y-2),relative=0,thickness=0)
-para(32,75,'新版功能以操作示意圖說明。操作相同處沿用舊版截圖，頂部導覽以第 21 章為準。帳號與金額為範例。',W-64,10,13,muted);footer(2,False);c.showPage()
+ col=i//15; row=i%15;x=32+col*(W/2-8);y=H-103-row*43;w=W/2-40
+ rect(x,y-40,w,38,soft if i>=28 else '#FFFFFF',8,line);txt(x+11,y-26,f'{i+1:02d}',12,green);txt(x+36,y-26,item[0],11,ink);txt(x+w-27,y-25,f'{i+3:02d}',10,muted);c.linkRect('',f'ch{i+1}',(x,y-40,x+w,y-2),relative=0,thickness=0)
+para(32,75,'第 29、30 章介紹新版首頁與旅程相簿。圖中帳號、金額及服務回應皆為範例，部分畫面為簡化的操作示意圖。',W-64,10,13,muted);footer(2,False);c.showPage()
 # Chapters
 for k,(title,sub,p1,cap1,p2,cap2,steps,tip) in enumerate(chapters,1):
  c.bookmarkPage(f'ch{k}');c.addOutlineEntry(f'{k:02d} {title}',f'ch{k}',0,False);head(k+2,k,title,sub);top=H-140

@@ -4,7 +4,9 @@
 
 ## 本版更新
 
-V3.1.0 從 V3.0.1 升級，沿用七份 SQL 與現有雲端設定，不需重建資料庫或另申請金鑰。新版提供共用行前清單、家庭群組選單、個人預算、照片移除與各國緊急資訊。保留現有網站網址、瀏覽器資料及雲端專案，讓所有協作者更新到同一版本。
+V4.0.0 從 V3.1.0 升級沿用七份 SQL 和原本的雲端設定，不需新增金鑰或重建資料庫。請保留原網址、瀏覽器資料與設定檔。上線前，先將重要旅程匯出為 JSON，雲端附件請另外下載。
+
+完整套件含手繪圖示、相機小熊與風景圖。更新工具和 Pages 工作流程已納入 `assets/companion.webp`、`assets/jeju-journal.webp` 及新版手冊。首次連網載入後，請讓網站完成離線快取。雲端附件、即時天氣和線上服務仍需連網。
 
 舊版自動建立的個人基本事項不會在安裝時變更。若要整併，備份後由一位有權限的使用者在「行前準備 → 全家共用」確認「建立全員基本清單」。已自行修改的事項會保留，合併的項目沿用個人勾選進度。
 
@@ -28,7 +30,7 @@ Already applied: 20261216000100_traveler_links.sql
 
 第七份首次顯示 `Applied`，之後顯示 `Already applied`。更早版本會依序套用缺少的檔案。不要改動已套用的 SQL 或重跑 baseline。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V3.1.0、DB API V1、Data Schema 2、Sync 1、Media 1。請共同編輯的成員一併更新。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V4.0.0、DB API V1、Data Schema 2、Sync 1、Media 1。請共同編輯的成員一併更新。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -67,7 +69,15 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 新版 iOS/Android 安裝圖示可能仍受系統快取影響。先確認網頁更新，再視需要移除舊主畫面捷徑並重新加入；不要清除網站資料或卸載前未備份的本機資料。
 
-## V3.1.0 驗收
+## V4.0.0 驗收
+
+1. 用空白設定檔開啟開始頁，點「先逛逛濟州島」。檢查海岸封面、四個捷徑、每日卡片和準備進度。切換日間、夜間與隨系統，檢查手機和桌機顯示。
+2. 在同一天的行程上傳照片，返回首頁確認縮圖。重新選擇主圖，確認每日卡片跟著更新。檢查旅程相簿的日期、封面、收藏和放大功能。新增商品圖片及記帳收據後，相簿數量應保持不變。
+3. 在同一網址完成一次快取後切到離線，重開本機旅程與手冊。打開舊版旅程確認成員、準備清單、帳務及照片仍可使用。
+4. 可安裝 Python Playwright 及其 Chromium 後執行 `python3 tests/v400_browser.py`。如使用自行安裝的 Chromium，以 `CHROMIUM_PATH` 指向執行檔。
+5. 舊版套件放在相鄰目錄時，執行 `python3 tests/v400_upgrade.py ../TravelBook_V3.1.0`，可測試同一網址更新前後的本機旅程與快取。
+
+### 旅程與帳號
 
 1. 用新建瀏覽器設定檔進入開始頁，建立兩趟本機旅程，使用頂部選單切換。舊瀏覽器設定檔應保留原本旅程。避免清除既有網站儲存空間。
 2. 儲存後停留在記帳頁，關閉 App 再從同一入口重開，確認顯示該趟首頁。再用測試帳號登入，開啟雲端旅程重做相同步驟，確認不需重新輸入密碼。
@@ -75,7 +85,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 4. 在新增住宿或行程搜尋 Summer’s House，核對韓文門牌與候選座標。以一個未收錄的旅店檢查其他地圖入口、貼入座標及短連結提示。
 5. 可另外安裝 Python Playwright 和 Chromium 後執行 python3 tests/v300_browser.py。測試自行啟動本機 HTTP 伺服器並封鎖外部請求。帳號流程另見 CLOUD.md。
 
-### V3.1.0 功能驗收
+### 家庭旅行功能驗收
 
 1. 在空白旅程建立全員基本清單兩次。確認共用新增 8 筆，個人頁可勾選同一筆。另用舊版備份確認個別勾選進度與改過期限的事項仍在。
 2. 在個人頁新增「攝影」，切換成員確認不會混入其他人自己的分類。用兩位成員加入同一個家庭群組，確認統計合併。
@@ -98,7 +108,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 1. 從「我的旅程」建立測試旅程，選用含文字的地圖，核對四邊及角落均可見。新增時先選「我是誰」。首頁核對標題、天氣與圖片分開。
 2. 從「更換封面 → 調整目前封面」改為填滿裁切，拖曳並儲存。重開後改回完整顯示。勾選離線小冊的封面並比對匯出結果。
 3. 對照 [雲端驗收](CLOUD.md)，檢查已加入帳號、管理者本人、尚未接受的邀請、瀏覽者及跨裝置同步。
-4. 右上角「？」開啟 30 頁圖解手冊，點目錄第 25～28 章及右下角「返回目錄」。
+4. 右上角「？」開啟 32 頁圖解手冊，點目錄第 29、30 章及右下角「返回目錄」。
 
 ## 移除舊付費服務（僅先前設定過才需要）
 
@@ -139,7 +149,7 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 若 V1.1.3 在同步 PASS 後出現 `UnicodeDecodeError: 'cp950'` 及 `TypeError: ... NoneType`，代表 Git 讀取 UTF-8 `core.js` 時被 Windows 預設編碼誤解碼；該錯誤發生在複製發布檔案前。直接下載 V2.1.0 完整 ZIP，解壓到獨立目錄後執行 `update.bat`，確認一次 Y。新版 BAT 啟用 Python UTF-8 模式，核心程式以 bytes 接收 Git stdout 並嚴格以 UTF-8 解碼；只有錯誤診斷文字容許替代字元。所有安全檢查仍保留。不需修改 Windows 地區設定，也不需操作 Supabase。
 
-若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V3.1.0 修正版。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
+若僅需暫時執行原 V1.1.3 更新工具，可從原 ZIP 解壓目錄執行 `py -3 -X utf8 scripts\update.py`，但仍建議使用 V4.0.0 隨附工具。相同或較舊 ZIP 仍會被拒絕；若 Git 工作樹已有其他修改，應先檢查並備份，而不是強制 reset。
 
 
 ## 既有功能回歸
@@ -149,7 +159,7 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 ## 世界插畫旅行圖驗收
 
-- 更新工具清單與 Pages 流程包含 `atlas.js`、`poster.js`、`assets/coast.js`、6 張 WebP、Caveat 字型與授權文件。Service Worker 會快取本機製圖素材及本版手冊。只需沿用原有部署流程。來源見 [MAP_SOURCES.md](MAP_SOURCES.md)。
+- 更新工具清單與 Pages 流程包含 `atlas.js`、`poster.js`、`assets/coast.js`、8 張 WebP、Caveat 字型與授權文件。Service Worker 會快取本機製圖素材及本版手冊。只需沿用原有部署流程。來源見 [MAP_SOURCES.md](MAP_SOURCES.md)。
 - 在「行程 → 地圖 → 產生旅行圖」檢查單日與總覽，確認台中至濟州的航班有獨立標示。另用一筆非濟州的測試旅程，檢查封面名稱、站序、方向及顏色。跨區域會視位置顯示海岸。
 - 測試切換畫風、換插畫、恢復自動、縮放與 PNG 下載。每頁上限分別為單日 8 站及總覽 6 天。景點缺少定位時仍須保留站名且不跨站接線。若每站皆未定位，應出現手帳。
 - 首次完整連網載入後關閉頁面再開啟，切成離線檢查旅行圖。連網測試「疊加街道」時檢查街道位置、來源標示及匯出圖片，阻擋圖磚後應回到本機繪圖。此項預設關閉。每日地圖原有的自動補道路選項與本功能分開。
@@ -157,9 +167,9 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 
 ### 更新手冊與驗證
 
-1. 另建專案外的素材目錄。安裝 Playwright 與 Chromium，執行 `python3 tests/v170_browser.py ../shots` 擷取操作畫面，以及 `python3 tests/poster_browser.py ../shots` 驗證三種螢幕寬度及匯出。前者預期 Chromium 在 /usr/bin/chromium，後者可設定 TB_CHROMIUM。
+1. 另建專案外的素材目錄。安裝 Playwright 與 Chromium，依序執行 `python3 tests/v400_browser.py ../shots` 和 `python3 tests/v170_browser.py ../shots` 擷取新版及既有操作畫面，再用 `python3 tests/poster_browser.py ../shots` 驗證三種螢幕寬度及匯出。前兩個測試可設定 CHROMIUM_PATH，最後一個可設定 TB_CHROMIUM。
 2. 在獨立的文件建置環境安裝 Node.js 與 @napi-rs/canvas。安裝 Noto Sans CJK TC 與 Noto Serif CJK TC，或以 TB_SANS_REGULAR、TB_SANS_BOLD、TB_SERIF_REGULAR、TB_SERIF_BOLD 指向對應字型。執行 `node scripts/print-samples.cjs ../samples`。依序將列名為 taiwan、japan、winter、alps、arrival 的 PNG 複製至 ../shots，檔名前加 print_。可改用同名的高品質 JPEG。素材使用測試行程，無需帳號。
-3. 核對 `scripts/generate-guide.py` 章節文字，安裝 ReportLab、Pillow 並將 TB_GUIDE_FONT 指向可嵌入的繁體中文 TrueType 字型。執行 `python3 scripts/generate-guide.py ../shots` 與 `python3 scripts/check-guide.py`。發布前檢閱內容、每個目錄目的頁與返回連結。
+3. 核對 `scripts/generate-guide.py` 章節文字，安裝 ReportLab、Pillow 並將 TB_GUIDE_FONT 指向可嵌入的繁體中文 TrueType 字型。TB_GUIDE_BOLD 可另外指定粗體字型。執行 `python3 scripts/generate-guide.py ../shots` 與 `python3 scripts/check-guide.py`。發布前檢閱內容、每個目錄目的頁與返回連結。
 4. 執行 `node tests/atlas.test.js`、`node tests/poster.test.js` 及工作流程中的其餘回歸測試。若更動海岸，另參閱 MAP_SOURCES.md。
 
 上述建置工具僅供維護者產生文件與測試使用，瀏覽器繪圖不需要安裝這些工具。
