@@ -20,7 +20,7 @@ const ctx = vm.createContext({
 });
 const run = code=>vm.runInContext(code,ctx);
 for(const js of ['cloud-ui','planner','tools','assistant','media','atlas','poster','app']) run(read(js+'.js'));
-assert.equal(TB.VERSION,'4.0.0');
+assert.equal(TB.VERSION,'4.4.0');
 const before = run('JSON.stringify(state)');
 const preview=run('home()');
 assert.match(preview,/scene-0/);
@@ -66,5 +66,5 @@ for (const asset of ['assets/companion.webp','assets/jeju-journal.webp','assets/
   assert.ok(fs.statSync(path.join(__dirname,'..',file)).size>0,file+' is empty');
 }
 assert.ok(deploy.includes('tests/v400.test.js'));
-console.log('PASS: V4.0.0 journal, photo priority, album order/privacy/escaping, read-only rendering, offline and release assets.');
+console.log('PASS: V4.4.0 journal, photo priority, album order/privacy/escaping, read-only rendering, offline and release assets.');
 

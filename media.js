@@ -11,7 +11,7 @@ function mediaImage(m,cls=''){return `<img class="${cls}" alt="${attr(m.label||'
 // One preview per location. The photo cycle is a viewing choice, never a shared edit.
 const displayedPhotos=new Map();
 function locationPhotos(type,id){
- return mediaItems(type,id).filter(m=>m.kind==='photo'&&!m.name?.toLowerCase().endsWith('.pdf'));
+ return C.locationMedia(state,type,id,cloudActive());
 }
 function locationPreview(type,x,detail=false){
  const key=type+'|'+x.id,items=locationPhotos(type,x.id);
@@ -20,7 +20,8 @@ function locationPreview(type,x,detail=false){
  const index=items.indexOf(current),next=items[(index+1)%items.length];
  return `<div class="location-image${detail?' location-full':''}">
   <button class="${detail?'detail-cover':'loc-photo-preview'}" data-action="media-view" data-id="${attr(current.id)}" aria-label="查看${attr(current.label||'行程照片')}">${mediaImage(current)}</button>
-  ${mediaWritable()?btn('×','media-remove',current.id,'photo-dismiss','title="移除這張照片" aria-label="移除第 '+(index+1)+' 張照片"'):''}
+  ${mediaWritable()&&!current.inherited?btn('×','media-remove',current.id,'photo-dismiss','title="移除這張照片" aria-label="移除第 '+(index+1)+' 張照片"'):''}
+   ${current.inherited?'<span class="shared-photo-note">收藏照片</span>':''}
   ${items.length>1?btn((index+1)+' / '+items.length+' ›','media-cycle',key+'|'+next.id,'photo-pager','aria-label="下一張照片，目前第 '+(index+1)+' 張，共 '+items.length+' 張"'):''}
  </div>`;
 }

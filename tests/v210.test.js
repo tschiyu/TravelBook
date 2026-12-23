@@ -22,7 +22,7 @@ const ctx=vm.createContext({TB,console,Date,Intl,URL,Blob,atob,crypto,
 const run=s=>vm.runInContext(s,ctx), copy=x=>JSON.parse(JSON.stringify(x));
 for(const file of ['sync','cloud-ui','planner','tools','assistant','media','app'])run(source(file+'.js'));
 (async()=>{
- a.equal(TB.VERSION,'4.0.0');
+ a.equal(TB.VERSION,'4.4.0');
  const fit={mode:'fit',zoom:1,x:50,y:50};
  a.deepEqual(copy(run('coverFrame(null)')),fit);
  a.deepEqual(copy(run('coverFrame({mode:"fill",zoom:99,x:-5,y:1000})')),{mode:'fill',zoom:3,x:0,y:100});
@@ -119,5 +119,5 @@ for(const file of ['sync','cloud-ui','planner','tools','assistant','media','app'
  who={id:'other'};a.equal(run("myTraveler()"),'');
  run("cloudUse({id:'second',revision:1,role:'editor',data:base})");a.equal(run('myTraveler()'),'');
  run("cloudLock('test');cloudSetLocal()");a.equal(run("myTraveler()"),'m2');
- console.log('PASS: V4.0.0 fit/fill, retained image, local storage and owner/viewer/account mapping.');
+ console.log('PASS: V4.4.0 fit/fill, retained image, local storage and owner/viewer/account mapping.');
 })().catch(e=>{console.error(e);process.exitCode=1});

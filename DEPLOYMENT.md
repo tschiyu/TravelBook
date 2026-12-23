@@ -4,7 +4,11 @@
 
 ## 本版更新
 
-V4.0.0 從 V3.1.0 升級沿用七份 SQL 和原本的雲端設定，不需新增金鑰或重建資料庫。請保留原網址、瀏覽器資料與設定檔。上線前，先將重要旅程匯出為 JSON，雲端附件請另外下載。
+V4.4.0 從 V4.3.0 升級沿用七份 SQL 和原本的雲端設定，不需新增金鑰或重建資料庫。請保留原網址、瀏覽器資料與設定檔。上線前，先將重要旅程匯出為 JSON，雲端附件請另外下載。
+
+新增 travelbook-print.js（裝置端紙本旅遊書排版），納入 Pages 發布及 PWA 快取。沒有新增第三方套件、API 金鑰或 SQL。
+
+前版透過既有收藏 ID 讀取共享照片，並依行程資料計算停留時間。無新增 Migration，亦不覆寫既有手填時間。
 
 完整套件含手繪圖示、相機小熊與風景圖。更新工具和 Pages 工作流程已納入 `assets/companion.webp`、`assets/jeju-journal.webp` 及新版手冊。首次連網載入後，請讓網站完成離線快取。雲端附件、即時天氣和線上服務仍需連網。
 
@@ -30,7 +34,7 @@ Already applied: 20261216000100_traveler_links.sql
 
 第七份首次顯示 `Applied`，之後顯示 `Already applied`。更早版本會依序套用缺少的檔案。不要改動已套用的 SQL 或重跑 baseline。
 
-6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V4.0.0、DB API V1、Data Schema 2、Sync 1、Media 1。請共同編輯的成員一併更新。
+6. 開啟 https://tschiyu.github.io/TravelBook/ ，設定與備份 → 安裝與更新 → 檢查網站更新，確認 APP V4.4.0、DB API V1、Data Schema 2、Sync 1、Media 1。請共同編輯的成員一併更新。
 7. 依 [CLOUD.md](CLOUD.md) 進行測試旅程驗收。
 
 ## 本機安裝及使用
@@ -173,3 +177,28 @@ Supabase Dashboard → Authentication → URL Configuration：Site URL 設為 `h
 4. 執行 `node tests/atlas.test.js`、`node tests/poster.test.js` 及工作流程中的其餘回歸測試。若更動海岸，另參閱 MAP_SOURCES.md。
 
 上述建置工具僅供維護者產生文件與測試使用，瀏覽器繪圖不需要安裝這些工具。
+
+
+## V4.4.0 Nominatim 選用備援
+
+**預設不啟用**。官網規範：[OSMF Nominatim Usage Policy](https://operations.osmfoundation.org/policies/nominatim/)。不得用於 autocomplete、定期或批次，公共服務全站合計每秒至多 1 次；使用者選擇公開地點查詢，不得送私人／機密資料。操作者須負責遵守政策及署名。TravelBook 的瀏覽器不直接連公共 Nominatim，必須設定部署者自己的 HTTPS Nominatim 相容端點或代理。
+
+### 本機測試（Windows）
+
+1. 開啟套件目錄，執行 start.bat，網址 http://localhost:8000。
+2. 複製 geocoding-config.example.json 為 geocoding-config.json，改成：
+   ```json
+   {"enabled": true, "endpoint": "http://127.0.0.1:8765/search"}
+   ```
+3. 另開命令列，在相同目錄執行（把 contact 換成操作者真實聯絡信箱）：
+   ```bat
+   py -3 scripts/nominatim_proxy.py --contact owner@example.com --origin http://localhost:8000 --origin http://127.0.0.1:8000 --accept-policy
+   ```
+4. 在搜尋框輸入公開店名或門牌後按 Enter。出現 Nominatim / OSM 表示取得備援候選。此工具僅本機測試，手機無法使用 PC 的 localhost。
+
+### GitHub Pages / 旅伴共同使用
+
+- 將代理以**單一執行個體**部署在自己控制、網路可達的主機；在前方配置 HTTPS reverse proxy（例如 Nginx/Caddy）。傳入實際 Origin（例如 https://tschiyu.github.io，無 /TravelBook 路徑）、有效聯絡方式、--accept-policy。不得多執行個體繞過全站速率限制，也不得把代理當作公開搜尋服務。代理對所有瀏覽器合計限流，最多 30 次上游查詢／小時、至少相隔 1.25 秒、快取 24 小時，重複查詢優先重用，忙碌回 429，上游 403/429/503 冷卻 5 分鐘。記憶體快取在重啟後清除；長期部署應另設持久化快取、監控及存取控制。
+- 設定檔 endpoint 改為該 HTTPS 位址（/search），也可使用自行部署的 Nominatim 相容搜尋服務，須自行遵守其政策。配置檔僅公開端點，**不能放入私密金鑰**。
+- 在原 GitHub Repository 提交 geocoding-config.json（update.bat 不會覆蓋該檔案）；GitHub Actions 放入網站。修改 enabled 為 false 或更換 endpoint 並重新部署即可停用或更換，PWA 不需更換版本。
+- 未提供外部主機、有效地址或聯絡方式，因此此次只提供代理程式及設定，沒有對外架設服務。未啟用時 Photon、網址及圖釘功能照常運作。外部地圖連結亦可手動查詢。

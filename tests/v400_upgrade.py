@@ -1,4 +1,4 @@
-"""Optional local upgrade test. Supply an extracted TravelBook V3.1.0 folder as argument.
+"""Optional local upgrade test. Supply an extracted TravelBook V4.3.0 folder as argument.
 Serve both builds under one temporary origin. No external requests or real account needed.
 """
 import os
@@ -11,8 +11,8 @@ from v400_browser import ROOT, StaticSite
 
 
 def upgrade(previous):
-    if not (previous/'core.js').is_file() or "const VERSION='3.1.0'" not in (previous/'core.js').read_text('utf-8'):
-        raise SystemExit('Pass the directory containing V3.1.0 core.js')
+    if not (previous/'core.js').is_file() or "const VERSION='4.3.0'" not in (previous/'core.js').read_text('utf-8'):
+        raise SystemExit('Pass the directory containing V4.3.0 core.js')
     current = previous
 
     class VersionedSite(StaticSite):
@@ -32,7 +32,7 @@ def upgrade(previous):
                 page.on('pageerror',lambda e:errors.append(str(e)))
                 page.set_default_timeout(20000)
                 page.goto(address)
-                page.wait_for_function("!!navigator.serviceWorker.controller && TB.VERSION==='3.1.0'")
+                page.wait_for_function("!!navigator.serviceWorker.controller && TB.VERSION==='4.3.0'")
                 page.evaluate("""() => {
                     createLocal(C.demoSeed(),'',true);
                     const book=C.demoSeed();
@@ -59,13 +59,13 @@ def upgrade(previous):
                     waitingWorker=window.testRegistration.waiting;
                     waitingWorker.postMessage('SKIP_WAITING');
                 }""")
-                page.wait_for_function("typeof TB!=='undefined' && TB.VERSION==='4.0.0'")
+                page.wait_for_function("typeof TB!=='undefined' && TB.VERSION==='4.4.0'")
                 page.locator('.journal-hubs').wait_for()
                 assert page.evaluate(records)==before
                 assert page.evaluate('state.members[0].budget')==21000
                 assert page.evaluate('state.events[0].title')=='出發前的大合照'
                 assert page.evaluate('document.documentElement.dataset.theme')=='dark'
-                assert page.evaluate("caches.keys().then(keys=>keys.some(k=>k.endsWith(':4.0.0'))&&!keys.some(k=>k.endsWith(':3.1.0')))")
+                assert page.evaluate("caches.keys().then(keys=>keys.some(k=>k.endsWith(':4.4.0'))&&!keys.some(k=>k.endsWith(':4.3.0')))")
                 ctx.set_offline(True)
                 page.reload()
                 page.locator('.journal-hubs [data-tab=album]').click()
@@ -74,7 +74,7 @@ def upgrade(previous):
                 assert page.locator('.album-print').count()==1
                 assert page.evaluate(records)==before
                 assert not errors,errors
-                print('PASS: same origin V3.1.0 -> V4.0.0. Two unchanged local records, budget, title, cover, dark theme, old cache retired, album opens offline.')
+                print('PASS: same origin V4.3.0 -> V4.4.0. Two unchanged local records, budget, title, cover, dark theme, old cache retired, album opens offline.')
                 browser.close()
         finally:
             srv.shutdown()

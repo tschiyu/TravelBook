@@ -91,10 +91,10 @@ with sync_playwright() as p:
         page.locator('[data-action=plan-view][data-id=map]').click();assert page.locator('.plan-map').is_visible() and not page.locator('.plan-list').is_visible()
         page.evaluate("editor('event',state.events[0].id);document.querySelector('#editor [name=lat]').closest('details').open=true");assert page.locator('#editor [name=lat]').is_visible();page.locator('#editor [data-action=close]').first.click()
         page.locator('[data-action=plan-view][data-id=list]').click();assert page.locator('.plan-list').is_visible() and not page.locator('.plan-map').is_visible()
-        page.locator('.planner-head [data-action=plan-add]').click();page.locator('#plan-query').fill('一鍵加入測試')
+        page.evaluate("openAddPicker('favorites')");page.locator('#plan-query').fill('一鍵加入測試')
         page.locator('[data-action=plan-create]').click();page.get_by_role('heading',name='一鍵加入測試',exact=True).wait_for();assert not page.locator('#dialog').is_visible()
         assert page.evaluate("state.events.filter(e=>e.title==='一鍵加入測試').length") == 1
-        page.locator('.planner-head [data-action=plan-add]').click();page.locator('#plan-query').fill('一鍵加入測試');page.locator('[data-action=plan-create]').click();assert page.evaluate("state.events.filter(e=>e.title==='一鍵加入測試').length") == 1
+        page.evaluate("openAddPicker('favorites')");page.locator('#plan-query').fill('一鍵加入測試');page.locator('[data-action=plan-create]').click();assert page.evaluate("state.events.filter(e=>e.title==='一鍵加入測試').length") == 1
         page.evaluate("mutate(n=>n.events=n.events.filter(e=>e.title!=='一鍵加入測試'))")
         page.evaluate("mutate(n=>n.places.push({id:'quick-test',title:'收藏景點測試',korean:'',address:'測試地址',map:'',lat:'',lng:'',note:'備註',category:'景點',duration:'30',photo:'',votes:[]}))")
         page.locator('#plan-query').fill('收藏景點');page.locator('[data-action=plan-insert][data-id=quick-test]').click();page.get_by_role('heading',name='收藏景點測試',exact=True).wait_for();assert page.evaluate("state.events.some(e=>e.sourcePlace==='quick-test'&&e.address==='測試地址'&&e.duration==='30')")
@@ -118,7 +118,7 @@ with sync_playwright() as p:
 
         # Compact editor: actual DOM, retained optional values, native validation opens closed group.
         page.evaluate("setTab('itinerary')")
-        page.locator('.planner-head [data-action=plan-add]').click();page.locator('#plan-query').fill('簡易新增測試');page.locator('[data-action=plan-custom]').click();assert page.locator('#editor [name=title]').input_value()=='簡易新增測試'
+        page.evaluate("openAddPicker('favorites')");page.locator('#plan-query').fill('簡易新增測試');page.locator('[data-action=plan-custom]').click();assert page.locator('#editor [name=title]').input_value()=='簡易新增測試'
         assert page.locator('#editor [name=title]').is_visible()
         assert page.locator('#editor [name=lat]').count()==1 and not page.locator('#editor [name=lat]').is_visible()
         assert page.locator('#editor .form-section[open]').count()==0

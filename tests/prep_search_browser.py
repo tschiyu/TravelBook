@@ -1,5 +1,5 @@
 """Actual Chromium UI, mocked multilingual place services and browser storage."""
-import base64, re, sys
+import base64, re, sys, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,7 +13,7 @@ js=r"""for(const name of ['localStorage','sessionStorage']){const m=new Map();Ob
 window.searchCalls=[];window.fetch=async(url)=>{const u=new URL(url);searchCalls.push(u.href);if(u.hostname==='zh.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{coordinates:[{lat:33.4,lon:126.6}],langlinks:[{lang:'en',title:'Demo Garden'}]}]}})};if(u.hostname!=='photon.komoot.io')throw Error('unexpected fetch');const q=u.searchParams.get('q');return {ok:true,json:async()=>({features:q.includes('Snoopy Garden')||q.includes('Demo Garden')?[{type:'Feature',geometry:{type:'Point',coordinates:[126.6,33.4]},properties:{name:q.includes('Snoopy')?'SNOOPY GARDEN':'Demo Garden',city:'濟州市',country:'韓國',osm_key:'tourism',osm_value:'attraction'}}]:[]})}};"""
 order=['core.js','cloud.js','sync.js','cloud-ui.js','planner.js','tools.js','assistant.js','media.js','app.js']
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or '/usr/bin/chromium',args=['--no-sandbox'])
     for width,height in [(320,700),(390,844),(430,932),(768,1024),(1280,900)]:
         context=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500)
         page=context.new_page();page.set_default_timeout(9000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -42,7 +42,7 @@ with sync_playwright() as p:
         # With a long unbroken place title and long trip name, also verify layout and the date scroll container.
         page.evaluate("state.trip.title='A'.repeat(90);state.events[0].title='長景點名稱'.repeat(25);setTab('ontrip')")
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,'long text')
-        page.evaluate("setTab('itinerary');planView='list';render();openAddPicker('region')")
+        page.evaluate("for(const x of [...state.places,...state.events])if(/snoopy|史努比|스누피/i.test(x.title+' '+x.korean)){x.title='其他景點';x.korean='';x.address='濟州';}setTab('itinerary');planView='list';render();openAddPicker('region')")
         page.locator('#add-keyword').fill('史努比');page.locator('.photon-result').first.wait_for();assert 'SNOOPY GARDEN' in page.locator('.photon-result').first.inner_text();assert page.evaluate("searchCalls.some(x=>decodeURIComponent(x).includes('Snoopy+Garden'))")
         if OUT and width==390:page.screenshot(path=str(OUT/'TravelBook_V1.5.4_search.png'))
         page.locator('.photon-result [data-action=addpick-insert]').first.click();page.wait_for_function("state.events.some(e=>e.title==='SNOOPY GARDEN'&&e.lat==='33.4')")

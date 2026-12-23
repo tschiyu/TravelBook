@@ -15,3 +15,8 @@
 - 僅於使用者勾選後為旅行圖請求可見圖幅。服務方可見 IP、請求圖磚涵蓋的大致地區與縮放程度。沒有上傳行程名稱、景點名稱、照片、帳務或完整行程檔。應用不批次預抓圖磚、不保存離線街道包。逾時、繪圖環境不支援或載入失敗時恢復本機圖。
 - 實線取自行程裡已驗證的 [OSRM](https://routing.openstreetmap.de/) 路線幾何，使用 OpenStreetMap 資料。虛線只表示站序。製作旅行圖不會主動要求新的路線。原有實際地圖、道路查詢、搜尋、天氣和共同編輯等功能各自連網。重視位置隱私時，先在行程停用自動補道路，並保持街道圖層關閉。
 
+
+
+## Nominatim（V4.4 選用）
+- [Nominatim Search API](https://nominatim.org/release-docs/latest/api/Search/)；[OSMF 使用規範](https://operations.osmfoundation.org/policies/nominatim/)；[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
+- 不直接呼叫官方公共 API；使用操作者設定的 HTTPS 相容服務或受限單實例代理。明確按搜尋／Enter 才能備援，禁止 autocomplete；畫面標示來源及資料署名。不保證完整性或營業資訊。

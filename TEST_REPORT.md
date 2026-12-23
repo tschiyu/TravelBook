@@ -1,38 +1,33 @@
-# TravelBook V4.0.0 測試報告
+# TravelBook V4.4.0 開發測試
 
-本次以原始 V3.1.0 套件為基準，在隔離的本機環境使用 Node.js 24、Python 3.12、Playwright 與 Chromium 驗證。測試資料皆為範例。
+以 V4.3.0 完整套件為基準。於隔離的 Node.js、Python、Playwright／Chromium 執行，未使用正式旅程、GitHub 遠端或 Supabase。
 
-## 驗證結果
-
-| 測項 | 結果 | 實際檢查內容 |
+| 測項 | 結果 | 實際檢查 |
 | --- | --- | --- |
-| JavaScript | 31 組通過 | 執行全部離線 `*.test.js`。含旅程、帳務、同步邏輯、海報、相簿順序、主圖優先、收據排除、資料不變及部署檔案清單。 |
-| Python | 28 項通過 | SQL 遷移程式的靜態檢查、更新清單與暫存 Git 儲存庫測試，包含版本保護、同步與保留環境設定。 |
-| V4 首頁及相簿 | 5 種寬度通過 | 320、390、430、768、1280 px。開始頁、範本、四個捷徑、當日行程、選檔上傳、封面裁切、每日縮圖、相簿放大及深色模式。 |
-| 離線重開 | 5 種寬度通過 | Service Worker 安裝完成後停用網路並重新載入。驗證本機照片與封面仍可顯示，兩組新圖像資產和使用手冊可離線讀取。 |
-| V3.1.0 原址升級 | 通過 | 在同一測試網址先安裝舊版，建立兩趟本機旅程及上傳封面，再安裝 V4.0.0。確認兩筆旅程儲存字串前後完全相同、預算和行程名稱正確、夜間偏好保留、舊快取移除。離線重開後仍可從相簿查看原有封面。 |
-| 版面及原有功能 | 通過 | 日夜版面、收藏、行程操作、匯率與購物轉記帳、天氣及封面各測 5 種寬度。旅程切換、重開、準備清單、家庭群組、個人預算和照片操作測 4 種寬度。 |
-| 插畫旅行圖 | 3 種寬度通過 | 320、390、1280 px。對話框、縮放、插畫切換及 PNG 匯出。 |
-| 操作手冊 | 通過 | 32 頁均可渲染，含 32 個書籤和 63 個內部連結。逐一核對封面目的頁、所有目錄項與每章返回目錄的目標。 |
+| JavaScript | 35 組通過 | 既有離線單元測試；新增明確地標優先、@ 地圖中心警告、無效／短網址／路線網址、座標、Nominatim JSON/OSM ID/來源/門牌/分類/國家。 |
+| Python | 32 項通過 | 既有更新、SQL 測試及新增代理：輸入限制、自訂 User-Agent、快取、共享限流、並行拒絕、冷卻。 |
+| V4.4 地點與圖釘 | 320／390／1280 px 通過 | 模擬 Photon 與 Nominatim Proxy：自動輸入不查備援，空結果按 Enter 查一次，重複快取、Photon 已相符但 Enter 可補查、未設定備援。Google @ URL 與明確座標可定位不查服務。模擬 MapLibre 真實 UI 事件：點擊、長按、移動抑制、名稱輸入、加入、取消、圖釘及原始座標。 |
+| V4.3 搜尋 | 3 種寬度通過 | 收藏離線、圖片關聯、韓文別名、不同商家、未定位與短連結、表單。 |
+| V4.2 旅遊書 | 3 種寬度通過 | A5 預覽、A4 獨立檔、照片、路線、原旅程不變。 |
+| V4.1 行程 | 3 種寬度通過 | 收藏照片帶入、自動停留時間、衝突、手填、取消。 |
+| V4 首頁與相簿 | 5 種寬度通過 | 首頁、照片、主圖、離線重開及手冊。 |
+| 原址升級 | 通過 | V4.3.0 → V4.4.0，兩筆本機旅程、封面、預算、夜間設定保留；舊快取移除。 |
+| 操作手冊 | 通過 | 32 頁、32 書籤、63 個連結；更新第 7、24 章；實際 UI 擷取，模擬底圖已標示。 |
 
-## 重現方式
-
-在專案根目錄執行。瀏覽器測試需搭配 Python Playwright 和 Chromium。若使用自行安裝的瀏覽器，設定 `CHROMIUM_PATH`，插畫測試使用 `TB_CHROMIUM`。最後一行的路徑請改成舊版解壓目錄。
+## 重現
 
 ```sh
 for f in tests/*.test.js; do
   [ "$f" = tests/cloud_live.test.js ] || node "$f" || exit 1
 done
 python3 -m unittest discover -s tests -p 'test_*.py'
-python3 scripts/check-guide.py
-python3 tests/v170_browser.py
-python3 tests/appearance_weather_browser.py
-python3 tests/v300_browser.py
-python3 tests/poster_browser.py
+python3 tests/v440_browser.py ./proof
+python3 tests/v430_browser.py
+python3 tests/v410_browser.py
+python3 tests/v420_browser.py
 python3 tests/v400_browser.py
-python3 tests/v400_upgrade.py ../TravelBook_V3.1.0
+python3 tests/v400_upgrade.py ../TravelBook_V4.3.0
+python3 scripts/check-guide.py
 ```
 
-## 驗證範圍
-
-地圖、道路、匯率、天氣及帳號服務使用測試回應或封鎖外部請求。未連線到正式 Supabase，未執行 `cloud_live.test.js`、實際資料庫異動、GitHub 推送或 Pages 部署。手機版以模擬螢幕寬度及觸控測試，未使用實體 iPhone、Android 裝置或 Windows 雙擊批次檔。
+瀏覽器測試使用 Python Playwright、Pillow、Chromium；若需指定 Chromium 路徑，設定 CHROMIUM_PATH。Nominatim、Photon、MapLibre 圖資均使用模擬回傳／事件，不代表第三方即時服務已測通。未架設正式 HTTPS 代理、未測實體 iOS/Android 長按及全球多裝置連線。Nominatim 預設停用，部署者須依 DEPLOYMENT.md 設定共用端點、遵守官方使用限制。七份 SQL 與 V4.3.0 內容相同。
